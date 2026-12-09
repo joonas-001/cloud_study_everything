@@ -1,5 +1,7 @@
 # 云奕学 API
 
+[English](README.en.md) · **简体中文**
+
 FastAPI 服务负责诊断、学习计划与执行、评估证据、复习、通知和目标准备度。SQLite 数据由 SQLAlchemy 访问，数据库结构由 Alembic 迁移。
 
 ## 从哪里改

@@ -1,5 +1,7 @@
 # 云奕学 Web
 
+[English](README.en.md) · **简体中文**
+
 Next.js 前端负责呈现诊断、学习任务、复习、证据和设置。数据由 FastAPI 提供，接口以生成的 OpenAPI 契约为准。
 
 - [src](src/) 保存前端页面和组件。
