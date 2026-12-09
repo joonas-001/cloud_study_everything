@@ -1,5 +1,7 @@
 # 如何提交高质量问题 / How to report a high-quality issue
 
+[English](reporting-issues.en.md) · **简体中文**
+
 > 状态：8F 仓库内置顶指南正文候选。将它创建为远程置顶 Issue、同步标签或提交测试 Issue
 > 都属于 GitHub 外部写操作，必须另行授权。
 

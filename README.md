@@ -6,7 +6,7 @@ Yunyixue is a local-first AI learning platform, currently for its owner’s pers
 
 Start with a programming and math diagnostic, then follow a plan for learning, practice, and review. Yunyixue records attempts, corrections, and follow-up assessments so you can see which skills you’ve demonstrated. Coding exercises focus on C++ and also support Python.
 
-[Local development](docs/contributing/local-development.en.md) · [Documentation](docs/README.en.md) · [Project status](docs/project-status.en.md) · [Report an issue](docs/contributing/reporting-issues.md)
+[Local development](docs/contributing/local-development.en.md) · [Documentation](docs/README.en.md) · [Project status](docs/project-status.en.md) · [Report an issue](docs/contributing/reporting-issues.en.md)
 
 ## What’s available
 
