@@ -40,6 +40,6 @@ Use real notifications and unread counts. Each inbox item identifies the type, s
 | 7E | Unify design tokens and components and verify the accessibility baseline |
 | 7F | Validate desktop and mobile use, production build, contract parity, and the manual experience |
 
-The approved design uses the evidence workspace for the overall shell, with focused reading and compact status views where appropriate. External projects informed the design research only. Each implementation stage kept its own authorization boundary.
+The [7A experience baseline](milestone-7a-experience-baseline.en.md) records the trade-offs. The approved design uses the evidence workspace for the overall shell, with focused reading and compact status views where appropriate. External projects informed the design research only. Each implementation stage kept its own authorization boundary.
 
 See the [design system](milestone-7e-design-system.en.md) and the [7F acceptance record](milestone-7f-experience-acceptance.en.md).
