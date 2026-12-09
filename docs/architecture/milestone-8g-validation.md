@@ -1,5 +1,7 @@
 # 第八里程碑 8G 完整验收记录
 
+[English](milestone-8g-validation.en.md) · **简体中文**
+
 > 状态：8G 技术验收完成；项目所有者入口决定仍待确认
 > 日期：2026-09-01（Asia/Shanghai）
 > 分支：`codex/milestone-8g`

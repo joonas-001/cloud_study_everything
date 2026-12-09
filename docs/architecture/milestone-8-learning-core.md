@@ -1,5 +1,7 @@
 # 第八里程碑：算法学习内核完整化
 
+[English](milestone-8-learning-core.en.md) · **简体中文**
+
 > 状态：M8-D01–D15、8A–8C 当前授权范围已完成；`algorithm@0.3.0` 入口保持关闭；
 > 8D–8G 和 GitHub 外部写操作仍未授权
 > 制定日期：2026-08-28（Asia/Shanghai）  
