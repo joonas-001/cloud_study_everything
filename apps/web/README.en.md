@@ -6,6 +6,6 @@ The Next.js frontend presents diagnostics, learning tasks, reviews, evidence, an
 
 - [src](src/) contains pages and components.
 - [e2e](e2e/) contains Playwright end-to-end tests.
-- The [frontend design system (中文)](../../docs/design/milestone-7e-design-system.md) describes layouts, components, and interaction conventions.
+- The [frontend design system](../../docs/design/milestone-7e-design-system.en.md) describes layouts, components, and interaction conventions.
 
 Run `pnpm dev:web` from the repository root. For instructions on starting the API, configuring the environment, and running checks, see [Local development](../../docs/contributing/local-development.en.md).
