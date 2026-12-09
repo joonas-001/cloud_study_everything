@@ -1,45 +1,47 @@
-# 云奕学
+# Yunyixue (云奕学)
 
-云奕学是一个本地优先的 AI 技能学习平台。目前仅供项目所有者使用，首个技能包是算法。
+**English** · [简体中文](README.zh-CN.md)
 
-从编程与数学基础诊断开始，按计划学习、练习和复习。系统保存练习结果、纠错记录和复测证据，按具体能力展示进展。算法练习以 C++ 为主，也支持 Python。
+Yunyixue is a local-first AI learning platform, currently for its owner’s personal use. Its first skill pack covers algorithms.
 
-[本地开发](docs/contributing/local-development.md) · [文档索引](docs/README.md) · [项目状态](docs/project-status.md) · [报告问题](docs/contributing/reporting-issues.md)
+Start with a programming and math diagnostic, then follow a plan for learning, practice, and review. Yunyixue records attempts, corrections, and follow-up assessments so you can see which skills you’ve demonstrated. Coding exercises focus on C++ and also support Python.
 
-## 当前可用
+[Local development (中文)](docs/contributing/local-development.md) · [Documentation (中文)](docs/README.md) · [Project status (中文)](docs/project-status.md) · [Report an issue](docs/contributing/reporting-issues.md)
 
-- **诊断与学习**：完成本地诊断，保存学习计划，跟进任务、纠错和复习。
-- **代码练习**：通过配置好的隔离 Runner 运行 C++ 和 Python 练习。测试通过和延迟复测分别提供对应任务范围的证据。
-- **目标准备度**：按考试、纯学习或职业等目标查看能力缺口。就业、接单和产品化的市场对比提供合成示例。
+## What’s available
 
-默认学习入口为 `algorithm@0.2.2`。`0.3.0` 已完成技术验收，入口仍关闭。当前部署面向单用户私有使用。[查看里程碑状态](docs/project-status.md)
+- **Diagnostics and study plans.** Complete a local diagnostic, save a plan, and track study tasks, corrections, and reviews.
+- **Coding exercises.** Use a configured, isolated runner to practice C++ and Python. Passing tests and passing a later reassessment provide separate evidence for the specific skill tested.
+- **Readiness by goal.** Identify skill gaps for exams, personal study, or career goals. Comparisons across employment, freelance work, and product development use synthetic market examples.
 
-## 快速开始
+The default skill pack is `algorithm@0.2.2`. Version `0.3.0` has completed technical validation and remains disabled. The current deployment is private and single-user. See the [milestone status (中文)](docs/project-status.md).
 
-开发环境需要 Node.js 24 LTS、pnpm 11、Python 3.14.3 和 uv 0.11.x。在仓库根目录安装锁定依赖：
+## Quick start
+
+Use Node.js 24 LTS, pnpm 11, Python 3.14.3, and uv 0.11.x. Install the locked dependencies from the repository root.
 
 ```powershell
 pnpm install --frozen-lockfile
 uv sync --project apps/api --locked
 ```
 
-在两个终端分别执行 `pnpm dev:api` 和 `pnpm dev:web`，然后打开 [本地学习页面](http://localhost:3000)。本地开发服务没有账号认证，请仅从本机访问。
+Run `pnpm dev:api` and `pnpm dev:web` in separate terminals, then open [localhost:3000](http://localhost:3000). The development servers run without account authentication. Access them from your own machine only.
 
-Windows 开发服务管理、API 地址和验证命令见 [本地开发指南](docs/contributing/local-development.md)。
+For Windows service commands, API addresses, and checks, see the [local development guide (中文)](docs/contributing/local-development.md).
 
-## 仓库结构
+## Repository layout
 
-| 目录 | 内容 |
+| Directory | Contents |
 | --- | --- |
-| [apps/web](apps/web/) · [apps/api](apps/api/) | Next.js 前端、FastAPI 后端与 SQLite 迁移 |
-| [skill-packs](skill-packs/) · [readiness](readiness/) | 版本化课程、评估策略与合成市场数据 |
-| [contracts](contracts/) | API、技能包、Runner 等跨模块协议 |
-| [runtimes](runtimes/) · [deployment](deployment/) | 隔离运行环境与部署配置 |
-| [governance](governance/) · [tools](tools/) | 治理规则、工程检查与维护脚本 |
-| [docs](docs/) | 设计、架构、运维和验证文档 |
+| [apps/web](apps/web/) · [apps/api](apps/api/) | Next.js frontend, FastAPI backend, and SQLite migrations |
+| [skill-packs](skill-packs/) · [readiness](readiness/) | Versioned curricula, assessment policies, and synthetic market data |
+| [contracts](contracts/) | Interfaces for the API, skill packs, and runner |
+| [runtimes](runtimes/) · [deployment](deployment/) | Isolated runtimes and deployment configuration |
+| [governance](governance/) · [tools](tools/) | Project policies, checks, and maintenance scripts |
+| [docs](docs/) | Design, architecture, operations, and validation |
 
-开发前请阅读 [项目约束](AGENTS.md) 和 [待办](TODO.md)。安全问题通过 [私密报告流程](SECURITY.md) 提交。
+Before making changes, read the [project instructions (中文)](AGENTS.md) and [task tracker (中文)](TODO.md). For security issues, use the [private reporting process](SECURITY.md).
 
-## 许可证
+## License
 
-项目代码与文档采用 [PolyForm Noncommercial License 1.0.0](LICENSE.md)。商业使用云奕学软件须另获版权所有者许可。第三方内容遵循各自许可。用户可利用所学技能和自己创作的成果就业、接单或创业。
+The project’s code and documentation use the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Commercial use of the software requires separate permission from the copyright holder. Third-party material follows its own license. Users can apply the skills they learn and use their own work for employment, freelance work, or a business.
