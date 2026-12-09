@@ -2,7 +2,7 @@
 
 ## 私密报告 / Private reporting
 
-凭据泄露、身份绕过、私有部署暴露、Runner 隔离逃逸和未授权外发等问题，请通过 [GitHub 私密漏洞报告](https://github.com/joonas-001/cloud_study_everything/security/advisories/new) 提交。若入口未启用，请停止提交。公开 Issue、评论、截图和附件都不适用于安全报告。启用入口须经项目所有者授权。
+凭据泄露、身份绕过、私有部署暴露、Runner 隔离逃逸和未授权外发等问题，请通过 [GitHub 私密漏洞报告](https://github.com/joonas-001/cloud_study_everything/security/advisories/new) 提交。若入口未启用，请停止提交。不得通过公开 Issue、评论、截图或附件提交安全报告。启用入口须经项目所有者授权。
 
 Report credential exposure, authentication bypass, private deployment exposure, Runner isolation escape, and unauthorized data transfers through GitHub Private Vulnerability Reporting. If the private entry is unavailable, stop. Keep security reports out of public issues, comments, screenshots, and attachments.
 
