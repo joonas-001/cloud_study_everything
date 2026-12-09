@@ -1,5 +1,7 @@
 # 第七里程碑 7E：设计系统与无障碍基线
 
+[English](milestone-7e-design-system.en.md) · **简体中文**
+
 > 状态：已实现并通过完整本地 `release-readiness`
 > 授权日期：2026-08-14
 > 基线：`codex/milestone-7d@9cb8d1b`

@@ -8,7 +8,7 @@
 | --- | --- |
 | 启动服务、调试 API 或运行检查 | [本地开发](contributing/local-development.md) · [API 维护入口](../apps/api/README.md) · [Web 维护入口](../apps/web/README.md) |
 | 理解学习流程 | [诊断访谈](architecture/diagnostic-interview.md) · [学习规划](architecture/learning-planning.md) · [学习执行](architecture/learning-execution.md) |
-| 修改课程与评估 | [技能包系统](architecture/skill-pack-system.md) · [算法学习内核](architecture/milestone-8-learning-core.md) · [目标准备与市场研究](architecture/monetization-and-continuous-update.md) |
+| 修改课程与评估 | [技能包系统](architecture/skill-pack-system.md) · [复习策略研究](research/review-policy.md) · [算法学习内核](architecture/milestone-8-learning-core.md) · [目标准备与市场研究](architecture/monetization-and-continuous-update.md) |
 | 修改页面与交互 | [前端体验](design/milestone-7-frontend-redesign.md) · [设计系统](design/milestone-7e-design-system.md) |
 | 维护私有部署 | [部署架构](architecture/internet-deployment.md) · [私有预发布](operations/private-preview.md) · [备份与恢复](operations/backup-and-restore.md) |
 | 报告问题或查调研记录 | [问题报告指南](contributing/reporting-issues.md) · [安全报告](../SECURITY.md) · [调研与复核](research/) · [5B 历史审计](operations/evidence/milestone-5b-audit-2026-07-29.md) |

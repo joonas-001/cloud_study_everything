@@ -14,7 +14,7 @@ Historical versions remain readable. Version `algorithm@0.1.0` closed new intake
 
 Reading can advance after acknowledgement. Deterministic practice requires a passing result or a deterministically checked correction. Explanation, code text, transfer, and work samples can advance after structural validation. That validation supports only the claims the check establishes.
 
-Submissions and corrections are append-only. An initial learning pass moves the run to `retention_pending`. A failed delayed review keeps it there and adds another correction and review opportunity. A successful review advances it to `completed`, which records completion of that run. An explicitly `ended` run is read-only. The learner can adjust daily study time. Review policy and intervals are versioned with the skill pack.
+Submissions and corrections are append-only. An initial learning pass moves the run to `retention_pending`. A failed delayed review keeps it there and adds another correction and review opportunity. A successful review advances it to `completed`, which records completion of that run. An explicitly `ended` run is read-only. The learner can adjust daily study time. Review policy and intervals are versioned with the skill pack. See the [fixed review schedule and research](../research/review-policy.en.md).
 
 ## Evidence
 

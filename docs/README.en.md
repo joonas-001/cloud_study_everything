@@ -8,8 +8,8 @@ Start at the [repository home](../README.md). Check [project status](project-sta
 | --- | --- |
 | Run the application or check a change | [Local development](contributing/local-development.en.md) · [API guide](../apps/api/README.en.md) · [Web guide](../apps/web/README.en.md) |
 | Understand the learning workflow | [Diagnostic interview](architecture/diagnostic-interview.en.md) · [Learning plans](architecture/learning-planning.en.md) · [Learning execution](architecture/learning-execution.en.md) |
-| Change curriculum or assessment | [Skill pack system (中文)](architecture/skill-pack-system.md) · [Algorithms curriculum (中文)](architecture/milestone-8-learning-core.md) · [Career readiness and market research (中文)](architecture/monetization-and-continuous-update.md) |
-| Change the interface | [Frontend design (中文)](design/milestone-7-frontend-redesign.md) · [Design system (中文)](design/milestone-7e-design-system.md) |
+| Change curriculum or assessment | [Skill pack architecture](architecture/skill-pack-system.en.md) · [Review policy research](research/review-policy.en.md) · [Algorithms curriculum (中文)](architecture/milestone-8-learning-core.md) · [Career readiness and market research (中文)](architecture/monetization-and-continuous-update.md) |
+| Change the interface | [Frontend design](design/milestone-7-frontend-redesign.en.md) · [Design system](design/milestone-7e-design-system.en.md) |
 | Maintain the private deployment | [Deployment architecture (中文)](architecture/internet-deployment.md) · [Private preview (中文)](operations/private-preview.md) · [Backup and restore (中文)](operations/backup-and-restore.md) |
 | Report an issue or find review records | [Report an issue](contributing/reporting-issues.en.md) · [Security reporting](../SECURITY.md) · [Research and reviews](research/) · [Milestone 5B audit (中文)](operations/evidence/milestone-5b-audit-2026-07-29.md) |
 
