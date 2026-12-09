@@ -1,5 +1,7 @@
 # 第六里程碑 6D 受控上线验证记录
 
+[English](milestone-6d-validation.en.md) · **简体中文**
+
 > 验证日期：2026-08-21（Asia/Shanghai）。本记录证明现有单用户新加坡私有实例已经按
 > 已授权范围完成真实库迁移和远程 Runner 受控激活；仍不授权真实 AI、真实来源、邮件、
 > 扩容、公开注册或公开发布，也不能充当用户个人 `verified`／`retained` 学习证据。

@@ -1,5 +1,7 @@
 # SQLite 加密备份与恢复
 
+[English](backup-and-restore.en.md) · **简体中文**
+
 ## 1. 范围与目标
 
 6A 提供一致性 SQLite 快照、分块认证加密、保留计划和恢复校验。目标为每日备份、
