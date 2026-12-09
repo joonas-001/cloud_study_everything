@@ -6,7 +6,7 @@ Yunyixue is a local-first AI learning platform, currently for its owner’s pers
 
 Start with a programming and math diagnostic, then follow a plan for learning, practice, and review. Yunyixue records attempts, corrections, and follow-up assessments so you can see which skills you’ve demonstrated. Coding exercises focus on C++ and also support Python.
 
-[Local development](docs/contributing/local-development.en.md) · [Documentation](docs/README.en.md) · [Project status](docs/project-status.en.md) · [Report an issue](docs/contributing/reporting-issues.en.md)
+[Local development](docs/contributing/local-development.en.md) · [Documentation](docs/README.en.md) · [Project status](docs/project-status.en.md) · [Report an issue](docs/contributing/reporting-issues.en.md) · [Security policy](SECURITY.md) · [License](LICENSE.md)
 
 ## What’s available
 
@@ -33,12 +33,12 @@ For Windows service commands, API addresses, and checks, see the [local developm
 
 | Directory | Contents |
 | --- | --- |
-| [apps/web](apps/web/) · [apps/api](apps/api/) | Next.js frontend, FastAPI backend, and SQLite migrations |
+| [apps/web](apps/web/README.en.md) · [apps/api](apps/api/README.en.md) | Next.js frontend, FastAPI backend, and SQLite migrations |
 | [skill-packs](skill-packs/) · [readiness](readiness/) | Versioned curricula, assessment policies, and synthetic market data |
 | [contracts](contracts/) | Interfaces for the API, skill packs, and runner |
 | [runtimes](runtimes/) · [deployment](deployment/) | Isolated runtimes and deployment configuration |
 | [governance](governance/) · [tools](tools/) | Project policies, checks, and maintenance scripts |
-| [docs](docs/) | Design, architecture, operations, and validation |
+| [docs](docs/README.en.md) | Design, architecture, operations, and validation |
 
 Before making changes, read the [project instructions](AGENTS.en.md) and [task tracker guide](TODO.en.md). For security issues, use the [private reporting process](SECURITY.md).
 

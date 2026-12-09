@@ -118,7 +118,7 @@ skills-manager 支持把脱敏日志 zip 拖入 Issue。云奕学处理学习答
 | 缺陷报告 | `.github/ISSUE_TEMPLATE/bug.yml` | `type:bug`、`status:needs-triage` | 可复现故障、错误状态、回归 |
 | 功能或改进 | `.github/ISSUE_TEMPLATE/feature.yml` | `type:enhancement`、`status:needs-triage` | 新能力、体验和运维改进 |
 | 内容或证据问题 | `.github/ISSUE_TEMPLATE/content.yml` | `type:content`、`status:needs-triage` | 来源、题目、答案、能力范围、证据边界问题 |
-| 安全问题 | `config.yml` 中的私密入口 | 不创建公开标签 | 跳转 `SECURITY.md` 和 GitHub Private Vulnerability Reporting |
+| 安全问题 | `config.yml` 中的私密入口 | 不创建公开标签 | 跳转[中文安全政策](../../SECURITY.zh-CN.md)和 GitHub Private Vulnerability Reporting |
 
 `config.yml` 推荐：
 

@@ -6,7 +6,7 @@
 
 从编程与数学基础诊断开始，按计划学习、练习和复习。系统保存练习结果、纠错记录和复测证据，按具体能力展示进展。算法练习以 C++ 为主，也支持 Python。
 
-[本地开发](docs/contributing/local-development.md) · [文档索引](docs/README.md) · [项目状态](docs/project-status.md) · [报告问题](docs/contributing/reporting-issues.md)
+[本地开发](docs/contributing/local-development.md) · [文档索引](docs/README.md) · [项目状态](docs/project-status.md) · [报告问题](docs/contributing/reporting-issues.md) · [安全政策](SECURITY.zh-CN.md) · [许可证](LICENSE.zh-CN.md)
 
 ## 当前可用
 
@@ -33,15 +33,15 @@ Windows 开发服务管理、API 地址和验证命令见 [本地开发指南](d
 
 | 目录 | 内容 |
 | --- | --- |
-| [apps/web](apps/web/) · [apps/api](apps/api/) | Next.js 前端、FastAPI 后端与 SQLite 迁移 |
+| [apps/web](apps/web/README.md) · [apps/api](apps/api/README.md) | Next.js 前端、FastAPI 后端与 SQLite 迁移 |
 | [skill-packs](skill-packs/) · [readiness](readiness/) | 版本化课程、评估策略与合成市场数据 |
 | [contracts](contracts/) | API、技能包、Runner 等跨模块协议 |
 | [runtimes](runtimes/) · [deployment](deployment/) | 隔离运行环境与部署配置 |
 | [governance](governance/) · [tools](tools/) | 治理规则、工程检查与维护脚本 |
-| [docs](docs/) | 设计、架构、运维和验证文档 |
+| [docs](docs/README.md) | 设计、架构、运维和验证文档 |
 
-开发前请阅读 [项目约束](AGENTS.md) 和 [待办](TODO.md)。安全问题通过 [私密报告流程](SECURITY.md) 提交。
+开发前请阅读 [项目约束](AGENTS.md) 和 [待办](TODO.md)。安全问题通过 [私密报告流程](SECURITY.zh-CN.md) 提交。
 
 ## 许可证
 
-项目代码与文档采用 [PolyForm Noncommercial License 1.0.0](LICENSE.md)。商业使用云奕学软件须另获版权所有者许可。第三方内容遵循各自许可。用户可利用所学技能和自己创作的成果就业、接单或创业。
+项目代码与文档采用 [PolyForm Noncommercial License 1.0.0 中文译文](LICENSE.zh-CN.md)。商业使用云奕学软件须另获版权所有者许可。第三方内容遵循各自许可。用户可利用所学技能和自己创作的成果就业、接单或创业。

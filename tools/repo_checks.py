@@ -103,6 +103,28 @@ def check_readme_layout(root: Path) -> list[str]:
 
 def check_markdown(root: Path) -> None:
     errors = check_readme_layout(root)
+    for english, chinese in (
+        ("SECURITY.md", "SECURITY.zh-CN.md"),
+        ("LICENSE.md", "LICENSE.zh-CN.md"),
+    ):
+        for filename, counterpart, home in (
+            (english, chinese, "README.md"),
+            (chinese, english, "README.zh-CN.md"),
+        ):
+            path = root / filename
+            if not path.is_file():
+                errors.append(f"{filename}: missing localized repository page")
+                continue
+            pages = [
+                line
+                for line in path.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+            navigation = pages[1] if len(pages) > 1 else ""
+            for target in (counterpart, home):
+                if f"]({target})" not in navigation:
+                    errors.append(f"{filename}: missing header link to {target}")
+
     markdown_files = sorted(
         path for path in iter_repository_files(root) if path.suffix == ".md"
     )
