@@ -55,8 +55,54 @@ def iter_repository_files(root: Path) -> Iterable[Path]:
             yield current_path / file_name
 
 
-def check_markdown(root: Path) -> None:
+def check_readme_layout(root: Path) -> list[str]:
+    english = "README.md"
+    chinese = "README.zh-CN.md"
+    readmes = (
+        (
+            english,
+            chinese,
+            ["What’s available", "Quick start", "Repository layout", "License"],
+        ),
+        (chinese, english, ["当前可用", "快速开始", "仓库结构", "许可证"]),
+    )
     errors: list[str] = []
+    for filename, other_language, expected_sections in readmes:
+        path = root / filename
+        if not path.is_file():
+            errors.append(f"{filename}: missing bilingual README")
+            continue
+
+        lines = path.read_text(encoding="utf-8").splitlines()
+        title, *body = [line for line in lines if line.strip()] or [""]
+        language_selector = next(iter(body), "")
+        link = rf"\[[^\]\n]+\]\({re.escape(other_language)}\)"
+        if not title.startswith("# ") or not re.search(link, language_selector):
+            errors.append(
+                f"{filename}: link to {other_language} directly below the title"
+            )
+
+        sections: list[str] = []
+        fence = ""
+        for line in lines:
+            delimiter = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+            if delimiter:
+                marker, suffix = delimiter.groups()
+                if not fence:
+                    fence = marker
+                elif marker.startswith(fence) and not suffix.strip():
+                    fence = ""
+            elif not fence and line.startswith("## "):
+                sections.append(line[3:].strip())
+        if sections != expected_sections:
+            errors.append(
+                f"{filename}: expected sections in order: {', '.join(expected_sections)}"
+            )
+    return errors
+
+
+def check_markdown(root: Path) -> None:
+    errors = check_readme_layout(root)
     markdown_files = sorted(
         path for path in iter_repository_files(root) if path.suffix == ".md"
     )

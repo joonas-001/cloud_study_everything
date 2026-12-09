@@ -1,5 +1,7 @@
 # 本地开发
 
+[English](local-development.en.md) · **简体中文**
+
 ## 安装与启动
 
 在仓库根目录使用 Node.js 24 LTS、pnpm 11、Python 3.14.3 和 uv 0.11.x。

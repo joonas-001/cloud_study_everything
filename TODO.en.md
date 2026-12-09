@@ -1,0 +1,16 @@
+# Project task tracker
+
+**English** · [简体中文](TODO.md)
+
+The Chinese task tracker lists every task ID, state, approval requirement, blocker, and verification record. Use it as the record for implementation decisions.
+
+| State | Meaning |
+| --- | --- |
+| Pending decision | The project owner must decide or authorize the work. |
+| Pending | The approved work can begin once its prerequisites are met. |
+| In progress | Work is underway. |
+| Blocked | A stated dependency or prerequisite prevents further work. |
+| Complete | Implementation and verification are recorded. |
+| Cancelled | The tracker retains the reason and date. |
+
+See [project status](docs/project-status.en.md) for the current product and deployment gates. The bilingual rollout starts with the README and its linked documents. The remaining documentation, application interface, and versioned learning content will follow in stages.

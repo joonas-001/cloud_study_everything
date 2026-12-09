@@ -1,5 +1,7 @@
 # 云奕学项目状态
 
+[English](project-status.en.md) · **简体中文**
+
 > 状态更新时间：2026-09-01（Asia/Shanghai）。本文件记录当前证据、边界和下一步，
 > 不替代 `AGENTS.md` 中的项目所有者指令。
 
