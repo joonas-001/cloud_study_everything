@@ -42,4 +42,4 @@ Use real notifications and unread counts. Each inbox item identifies the type, s
 
 The approved design uses the evidence workspace for the overall shell, with focused reading and compact status views where appropriate. External projects informed the design research only. Each implementation stage kept its own authorization boundary.
 
-See the [design system](milestone-7e-design-system.en.md) and the [7F acceptance record (中文)](milestone-7f-experience-acceptance.md).
+See the [design system](milestone-7e-design-system.en.md) and the [7F acceptance record](milestone-7f-experience-acceptance.en.md).

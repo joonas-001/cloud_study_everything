@@ -1,5 +1,7 @@
 # 第七里程碑 7F：全站体验验收
 
+[English](milestone-7f-experience-acceptance.en.md) · **简体中文**
+
 > 状态：7F 已由项目所有者确认完成；两项非阻断人工验证后续补做
 > 授权日期：2026-08-15
 > 基线：`main@60bf8e6`（PR #15 合并 7E）

@@ -1,5 +1,7 @@
 # GitHub Issues 提交流程研究与云奕学适配
 
+[English](github-issues-workflow.en.md) · **简体中文**
+
 > 状态：第八里程碑方法基线，不构成创建 GitHub Issue、标签、里程碑或自动化的授权  
 > 核验日期：2026-08-28（Asia/Shanghai）  
 > 参照项目：`xingkongliang/skills-manager@8f34bf144c579421e9dad25b89c9d936915d4615`  
