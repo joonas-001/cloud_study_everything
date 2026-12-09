@@ -21,4 +21,4 @@ From the repository root, run `pnpm dev:api`, then open the [interactive API doc
 - Local diagnostics and planning use deterministic rules. Live market synthesis uses the approved DeepSeek model and requires confirmation for external data transfers. Source scope, cooldown periods, and budgets also apply.
 - Source changes and market findings go through review. Changes to a learning plan require user confirmation. Employment experiments record actions users carry out manually outside the application.
 
-See [Local development](../../docs/contributing/local-development.en.md), [Learning execution](../../docs/architecture/learning-execution.en.md), and [Market research (中文)](../../docs/architecture/monetization-and-continuous-update.md).
+See [Local development](../../docs/contributing/local-development.en.md), [Learning execution](../../docs/architecture/learning-execution.en.md), and [Market research](../../docs/architecture/monetization-and-continuous-update.en.md).
