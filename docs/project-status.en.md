@@ -15,7 +15,8 @@ The Chinese edition contains the full milestone history, validation evidence, an
 
 ## Validation records
 
-- [Milestone 6D deployment validation (中文)](operations/milestone-6d-validation.md)
+- [Milestone 6C migration and Runner rehearsal](operations/milestone-6c-validation.en.md)
+- [Milestone 6D deployment validation](operations/milestone-6d-validation.en.md)
 - [Milestone 7F interface acceptance (中文)](design/milestone-7f-experience-acceptance.md)
 - [Milestone 8G learning-core validation (中文)](architecture/milestone-8g-validation.md)
 

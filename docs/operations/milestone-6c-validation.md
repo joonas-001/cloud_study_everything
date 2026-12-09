@@ -1,5 +1,7 @@
 # 第六里程碑 6C 验证记录
 
+[English](milestone-6c-validation.en.md) · **简体中文**
+
 > 验证日期：2026-08-15（Asia/Shanghai）。本记录只证明已授权的真实数据库演练和云端
 > Runner 基础设施范围，不授权 6D，不代表远程 Runner 已在生产启用，也不能充当用户个人
 > `verified` 或 `retained` 能力证据。
