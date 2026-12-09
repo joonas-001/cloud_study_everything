@@ -1,6 +1,6 @@
 # PolyForm 非商业许可证 1.0.0
 
-[English](LICENSE.md) · **简体中文** · [仓库首页](README.md#简体中文) · [安全政策](SECURITY.zh-CN.md)
+[English](LICENSE.md) · **简体中文** · [仓库首页](README.md#云奕学) · [安全政策](SECURITY.zh-CN.md)
 
 本页为便于阅读提供中文译文。许可条款以英文原文为准。[PolyForm 官方英文条款](https://polyformproject.org/licenses/noncommercial/1.0.0)
 

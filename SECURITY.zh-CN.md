@@ -1,6 +1,6 @@
 # 安全政策
 
-[English](SECURITY.md) · **简体中文** · [仓库首页](README.md#简体中文) · [许可证](LICENSE.zh-CN.md)
+[English](SECURITY.md) · **简体中文** · [仓库首页](README.md#云奕学) · [许可证](LICENSE.zh-CN.md)
 
 ## 私密报告
 
