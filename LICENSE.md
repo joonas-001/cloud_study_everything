@@ -1,5 +1,7 @@
 # PolyForm Noncommercial License 1.0.0
 
+**English** · [简体中文](LICENSE.zh-CN.md) · [Repository overview](README.md) · [Security policy](SECURITY.md)
+
 <https://polyformproject.org/licenses/noncommercial/1.0.0>
 
 ## Acceptance

@@ -84,6 +84,7 @@ def test_managed_label_contract_has_unique_stable_semantics_and_no_remote_author
 def test_public_reporting_assets_forbid_sensitive_attachments_and_preserve_authority() -> None:
     paths = [
         REPOSITORY_ROOT / "SECURITY.md",
+        REPOSITORY_ROOT / "SECURITY.zh-CN.md",
         REPOSITORY_ROOT / "docs" / "contributing" / "reporting-issues.md",
         REPOSITORY_ROOT / ".github" / "ISSUE_TEMPLATE" / "bug.yml",
         REPOSITORY_ROOT / ".github" / "ISSUE_TEMPLATE" / "content.yml",
