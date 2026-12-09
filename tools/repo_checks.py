@@ -61,8 +61,14 @@ def check_readme_layout(root: Path) -> list[str]:
     readmes = (
         (
             english,
-            chinese,
-            ["What’s available", "Quick start", "Repository layout", "License"],
+            "#简体中文",
+            [
+                "What’s available",
+                "Quick start",
+                "Repository layout",
+                "License",
+                "简体中文",
+            ],
         ),
         (chinese, english, ["当前可用", "快速开始", "仓库结构", "许可证"]),
     )
@@ -98,6 +104,22 @@ def check_readme_layout(root: Path) -> list[str]:
             errors.append(
                 f"{filename}: expected sections in order: {', '.join(expected_sections)}"
             )
+    english_path = root / english
+    chinese_path = root / chinese
+    if english_path.is_file() and chinese_path.is_file():
+        _, marker, inline_chinese = english_path.read_text(encoding="utf-8").partition(
+            "\n## 简体中文\n\n"
+        )
+        standalone_body = chinese_path.read_text(encoding="utf-8").split("\n", 3)
+        expected_header = "[English](#yunyixue-云奕学) · **简体中文**"
+        if not marker or inline_chinese.split("\n", 1)[0] != expected_header:
+            errors.append(f"{english}: missing Chinese section or in-page English link")
+        if len(standalone_body) == 4:
+            expected_body = re.sub(r"(?m)^## ", "### ", standalone_body[3])
+            if inline_chinese != f"{expected_header}\n{expected_body}":
+                errors.append(f"{english}: Chinese section must match {chinese}")
+        else:
+            errors.append(f"{chinese}: missing standalone Chinese body")
     return errors
 
 
@@ -109,7 +131,7 @@ def check_markdown(root: Path) -> None:
     ):
         for filename, counterpart, home in (
             (english, chinese, "README.md"),
-            (chinese, english, "README.zh-CN.md"),
+            (chinese, english, "README.md#简体中文"),
         ):
             path = root / filename
             if not path.is_file():
