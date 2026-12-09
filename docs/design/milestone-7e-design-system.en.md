@@ -41,4 +41,4 @@ On the primary surface `#fbfcfb`, contrast ratios are 15.25:1 for body text, 6.1
 - The production build generated 13 static pages. Screenshot review covered Today, diagnostics, planning, evidence, readiness, experiments, and market research on desktop and mobile.
 - The local release suite passed with 108 backend tests and one expected skip, along with governance checks, contract parity, and the secret scan.
 
-The 7E results establish an automated baseline. Physical screen reader testing, broader browser coverage, Windows high contrast, and a two-hour reading session belong to the [7F follow-up record (中文)](milestone-7f-experience-acceptance.md). The baseline provides no WCAG certification.
+The 7E results establish an automated baseline. Physical screen reader testing, broader browser coverage, Windows high contrast, and a two-hour reading session belong to the [7F follow-up record](milestone-7f-experience-acceptance.en.md). The baseline provides no WCAG certification.

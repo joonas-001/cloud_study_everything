@@ -29,4 +29,4 @@ Keep answers, code, work samples, evidence text, reviewer materials, credentials
 
 ## Where decisions are recorded
 
-[Project instructions](../../AGENTS.en.md) describe the long-term rules. The [task tracker](../../TODO.en.md) points to the approval and implementation records. GitHub Milestones track remote work, issues identify verifiable tasks, and pull requests preserve implementation and CI evidence. Repository authorizations and application records remain authoritative for their respective purposes.
+[Project instructions](../../AGENTS.en.md) describe the long-term rules. The [task tracker](../../TODO.en.md) points to the approval and implementation records. GitHub Milestones track remote work, issues identify verifiable tasks, and pull requests preserve implementation and CI evidence. Repository authorizations and application records remain authoritative for their respective purposes. See [issue governance](../research/github-issues-workflow.en.md) for the broader workflow.
