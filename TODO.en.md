@@ -13,4 +13,4 @@ The Chinese task tracker lists every task ID, state, approval requirement, block
 | Complete | Implementation and verification are recorded. |
 | Cancelled | The tracker retains the reason and date. |
 
-See [project status](docs/project-status.en.md) for the current product and deployment gates. The bilingual rollout starts with the README and its linked documents. The API and Web maintenance guides and the issue reporting guide now have English editions. The remaining documentation, application interface, and versioned learning content will follow in stages.
+See [project status](docs/project-status.en.md) for the current product and deployment gates. The bilingual rollout starts with the README and its linked documents. The API and Web maintenance guides, issue reporting, diagnostic interviews, and learning planning now have English editions. Learning execution has an English overview. The remaining documentation, application interface, and versioned learning content will follow in stages.
