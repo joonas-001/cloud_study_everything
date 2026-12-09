@@ -1,5 +1,7 @@
 # 第五里程碑：证据约束的变现准备与持续更新
 
+[English](monetization-and-continuous-update.en.md) · **简体中文**
+
 > 状态：5A、5B 已合并并完成主线验证；5C 已于 2026-08-01 授权并按已确认边界实施
 > 更新日期：2026-08-01
 > 基线：`origin/main@ec9fdc0`，5C 实现分支 `codex/milestone-5c`
