@@ -1,6 +1,6 @@
-# Yunyixue (云奕学)
+# Yunyixue
 
-**English** · [简体中文](#简体中文)
+**English** · [简体中文](#云奕学)
 
 Yunyixue is a local-first AI learning platform, currently for its owner’s personal use. Its first skill pack covers algorithms.
 
@@ -46,9 +46,9 @@ Before making changes, read the [project instructions](AGENTS.en.md) and [task t
 
 The project’s code and documentation use the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Commercial use of the software requires separate permission from the copyright holder. Third-party material follows its own license. Users can apply the skills they learn and use their own work for employment, freelance work, or a business.
 
-## 简体中文
+## 云奕学
 
-[English](#yunyixue-云奕学) · **简体中文**
+[English](#yunyixue) · **简体中文**
 
 云奕学是一个本地优先的 AI 技能学习平台。目前仅供项目所有者使用，首个技能包是算法。
 
