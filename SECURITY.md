@@ -2,40 +2,22 @@
 
 ## 私密报告 / Private reporting
 
-凭据泄露、身份绕过、私有部署暴露、Runner 隔离逃逸、未授权外发或其他安全问题不得创建
-公开 GitHub Issue。请使用仓库的
-[Private Vulnerability Reporting](https://github.com/joonas-001/cloud_study_everything/security/advisories/new)
-私密报告入口。
+凭据泄露、身份绕过、私有部署暴露、Runner 隔离逃逸和未授权外发等问题，请通过 [GitHub 私密漏洞报告](https://github.com/joonas-001/cloud_study_everything/security/advisories/new) 提交。若入口未启用，请停止提交。不得通过公开 Issue、评论、截图或附件提交安全报告。启用入口须经项目所有者授权。
 
-Do not open a public GitHub Issue for credential exposure, authentication bypass, private
-deployment exposure, Runner isolation escape, unauthorized data transfer, or another security
-problem. Use the repository's Private Vulnerability Reporting entry instead.
+Report credential exposure, authentication bypass, private deployment exposure, Runner isolation escape, and unauthorized data transfers through GitHub Private Vulnerability Reporting. If the private entry is unavailable, stop. Keep security reports out of public issues, comments, screenshots, and attachments.
 
-如果该私密入口尚未由仓库所有者启用，请停止提交，不要改用公开 Issue、评论、截图或附件。
-8F 中的此链接只是仓库内准备；启用远程功能仍需项目所有者另行授权。
+## 禁止提交的内容 / Prohibited content
 
-If the private entry has not been enabled by the repository owner, stop rather than falling back
-to a public Issue, comment, screenshot, or attachment. The 8F link is repository-side preparation;
-enabling the remote feature still requires separate owner authorization.
+- API、SMTP、OAuth 等凭据，备份密钥和基础设施秘密。
+- 用户名、邮箱、Tailnet 名称、私有地址、数据库路径和本地文件路径。
+- 诊断回答、学习答案、代码、作品、迁移任务、证据正文和真人评审敏感材料。
+- AI 提示和响应、市场摘录、收入金额、合同、账单和银行材料。
+- SQLite 数据、原始日志、完整日志压缩包和崩溃转储。
 
-## 不得提交的内容 / Prohibited content
+Keep credentials, keys, identity data, private addresses, local paths, learning content, evidence, AI or market content, financial records, databases, raw logs, archives, and crash dumps out of reports.
 
-- API、SMTP、OAuth、Microsoft、GitHub、Tailscale 或其他凭据；
-- 用户名、邮箱、Tailnet 名称、私有 IP/URL、数据库路径或任意本地路径；
-- 诊断回答、学习答案、代码、作品、迁移任务、证据正文或真人评审敏感材料；
-- AI 提示或响应、市场摘录、收入金额、合同、账单、银行材料；
-- SQLite 数据、备份密钥、原始日志、完整日志压缩包、崩溃转储或基础设施秘密。
+## 响应范围 / Response scope
 
-Do not submit credentials, identity data, private addresses, local paths, learning content, code,
-evidence bodies, AI or market bodies, financial data, databases, keys, raw logs, log archives,
-crash dumps, or infrastructure secrets.
+云奕学目前仅供项目所有者使用，暂无公开漏洞奖励和固定响应时限。收到报告后，先限制暴露、保存必要的审计证据并核对影响范围，再按 [项目约束](AGENTS.md)、[待办](TODO.md) 和现有部署回滚流程处理。扩容、付费、公开发布等操作仍须另行授权。
 
-## 响应边界 / Response boundary
-
-本项目当前为项目所有者单用户使用，不承诺公开漏洞奖励或固定响应时限。收到报告后应先
-限制暴露、保存最小审计证据、评估受影响范围，再按 `AGENTS.md`、`TODO.md` 和既有部署回滚
-门禁处理。安全报告本身不构成扩容、付费、公开发布或其他实施授权。
-
-This owner-only project does not promise a public bounty or fixed response time. A report does not
-authorize expansion, spending, public release, or any other implementation beyond the governed
-repository decisions.
+This project is for its owner's use and has no public bounty or fixed response time. The owner will contain exposure, preserve essential audit evidence, and assess impact before applying the repository's response and rollback procedures. A report grants no authorization to spend, expand, or publish.
