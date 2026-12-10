@@ -22,7 +22,7 @@ The learning engine uses versioned content and stable IDs for capabilities, unit
 | 8F | Provide bilingual issue reporting and optional sanitized diagnostics for manual submission. Verify release readiness. |
 | 8G | Complete a second content review, migration and rollback tests, Runner checks, privacy regression tests, and release validation. |
 
-See the [8A capability specification](milestone-8a-learning-core-spec.en.md) and the [research baseline](../research/github-open-source-gap-analysis.en.md). Read the validation summaries for [8B skill pack](milestone-8b-validation.en.md), [8C diagnostics](milestone-8c-validation.en.md), [8D learning execution](milestone-8d-validation.en.md), [8E capability profiles](milestone-8e-validation.en.md), and [8F issue reporting](milestone-8f-validation.en.md).
+See the [8A capability specification](milestone-8a-learning-core-spec.en.md) and the [research baseline](../research/github-open-source-gap-analysis.en.md). Read the validation records for [8B skill pack](milestone-8b-validation.en.md), [8C diagnostics](milestone-8c-validation.en.md), [8D learning execution](milestone-8d-validation.en.md), [8E capability profiles](milestone-8e-validation.en.md), and [8F issue reporting](milestone-8f-validation.en.md).
 
 ## Evidence and privacy
 
