@@ -22,6 +22,8 @@ The learning engine uses versioned content and stable IDs for capabilities, unit
 | 8F | Provide bilingual issue reporting and optional sanitized diagnostics for manual submission. Verify release readiness. |
 | 8G | Complete a second content review, migration and rollback tests, Runner checks, privacy regression tests, and release validation. |
 
+Read the validation summaries for [8B skill pack](milestone-8b-validation.en.md), [8C diagnostics](milestone-8c-validation.en.md), and [8D learning execution](milestone-8d-validation.en.md).
+
 ## Evidence and privacy
 
 Summarize evidence by exact skill pack version, capability, verification method, and recency. Display evidence gaps, review flags, and scope alongside the results. Learning analytics track attempts, corrections, verified tasks, delayed reassessments, and expired evidence. The fixed review schedule remains in use while adaptive candidates gather calibration evidence in shadow mode.

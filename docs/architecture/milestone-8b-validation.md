@@ -1,5 +1,7 @@
 # 里程碑 8B 技能包与内容底座验证记录
 
+[English](milestone-8b-validation.en.md) · **简体中文**
+
 > 日期：2026-08-29（Asia/Shanghai）
 > 分支：`codex/milestone-8b`
 > 基线：`main@90e16e2b78df54e8bca32e22bae6225fa4deab9d`

@@ -1,5 +1,7 @@
 # 里程碑 8D 学习执行与分支门禁验证记录
 
+[English](milestone-8d-validation.en.md) · **简体中文**
+
 > 日期：2026-08-31（Asia/Shanghai）
 > 分支：`codex/milestone-8d`
 > 基线：`codex/milestone-8c@c05b3a7`
