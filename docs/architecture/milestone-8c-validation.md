@@ -1,5 +1,7 @@
 # 里程碑 8C 确定性自适应诊断验证记录
 
+[English](milestone-8c-validation.en.md) · **简体中文**
+
 > 日期：2026-08-30（Asia/Shanghai）
 > 分支：`codex/milestone-8c`
 > 基线：`codex/milestone-8b@b10a90c`
