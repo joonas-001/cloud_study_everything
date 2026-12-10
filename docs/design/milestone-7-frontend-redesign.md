@@ -2,7 +2,7 @@
 
 [English](milestone-7-frontend-redesign.en.md) · **简体中文**
 
-> 状态：7A 至 7E 已完成并进入主线；7F 本地与 Linux CI 自动验收完成，人工体验待确认
+> 历史方案：7A 至 7E 已合并。项目所有者随后确认 7F 完成，实际高对比度和两小时阅读仍为非阻断人工项。见 [7F 验收记录](milestone-7f-experience-acceptance.md)。
 > 确认日期：2026-08-09
 > 7A 授权日期：2026-08-11
 > 7B 授权日期：2026-08-12

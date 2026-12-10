@@ -107,9 +107,10 @@ def check_readme_layout(root: Path) -> list[str]:
     english_path = root / english
     chinese_path = root / chinese
     if english_path.is_file() and chinese_path.is_file():
-        _, marker, inline_chinese = english_path.read_text(encoding="utf-8").partition(
-            "\n## 云奕学\n\n"
-        )
+        english_text = english_path.read_text(encoding="utf-8")
+        if not english_text.startswith("# Yunyixue\n"):
+            errors.append(f"{english}: expected '# Yunyixue' for the #yunyixue link")
+        _, marker, inline_chinese = english_text.partition("\n## 云奕学\n\n")
         standalone_body = chinese_path.read_text(encoding="utf-8").split("\n", 3)
         expected_header = "[English](#yunyixue) · **简体中文**"
         if not marker or inline_chinese.split("\n", 1)[0] != expected_header:
