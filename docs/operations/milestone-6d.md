@@ -16,8 +16,7 @@
 
 浏览器同源 API 修复精确提交 `c781fe1` 已部署，旧 `5b4af16` 保留为回滚点；Draft PR #19
 对应 GitHub Actions 运行 `32623662266` 共 22 项成功。真实数据库保持一致，Broker 继续持久
-启用并接入 live API；十项矩阵、身份、备份、资源和自动回滚已复验。当前仍处于观察期，
-远端 Headless 浏览器限制和待人工确认事项见 `milestone-6d-validation.md`。
+启用并接入 live API；十项矩阵、身份、备份、资源和自动回滚已复验。后续人工验收已完成，项目所有者已取消剩余观察时间。远端 Headless 浏览器限制仍见 [6D 验收记录](milestone-6d-validation.md)。
 
 ## 版本化启用边界
 
