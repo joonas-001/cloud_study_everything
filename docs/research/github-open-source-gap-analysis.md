@@ -1,5 +1,7 @@
 # GitHub 同类开源项目与云奕学差距分析
 
+[English](github-open-source-gap-analysis.en.md) · **简体中文**
+
 > 状态：研究基线，不构成实施授权  
 > 检索日期：2026-08-27（Asia/Shanghai）  
 > 云奕学基线：`codex/milestone-7f@fbda1d9`  

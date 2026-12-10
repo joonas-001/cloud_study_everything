@@ -1,5 +1,7 @@
 # 里程碑 8A：算法学习内核能力图与内容规格
 
+[English](milestone-8a-learning-core-spec.en.md) · **简体中文**
+
 > 状态：8A 已完成设计候选；不代表 `algorithm@0.3.0` 内容、代码或入口已经创建  
 > 决定日期：2026-08-28（Asia/Shanghai）  
 > 机器可检规格：`docs/architecture/milestone-8a-spec.json`  
