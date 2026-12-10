@@ -1,5 +1,7 @@
 # 第八里程碑 8F 验证记录
 
+[English](milestone-8f-validation.en.md) · **简体中文**
+
 > 状态：8F 当前授权范围本地实现与验证完成
 > 日期：2026-08-31（Asia/Shanghai）
 > 分支：`codex/milestone-8f`
