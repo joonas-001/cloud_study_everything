@@ -1,5 +1,7 @@
 # 里程碑 8E 能力档案与校准基础验证记录
 
+[English](milestone-8e-validation.en.md) · **简体中文**
+
 > 日期：2026-08-31
 > 分支：`codex/milestone-8e`
 > 基线：`codex/milestone-8d@fe8e0ac`
