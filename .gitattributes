@@ -1,3 +1,4 @@
+# Normalize text line endings and preserve image bytes.
 * text=auto eol=lf
 *.png binary
 *.jpg binary

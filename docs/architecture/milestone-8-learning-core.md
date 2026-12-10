@@ -2,8 +2,8 @@
 
 [English](milestone-8-learning-core.en.md) · **简体中文**
 
-> 状态：M8-D01–D15、8A–8C 当前授权范围已完成；`algorithm@0.3.0` 入口保持关闭；
-> 8D–8G 和 GitHub 外部写操作仍未授权
+> 历史方案：页内阶段限制记录各阶段制定时的授权。8G 后续已完成技术验收，
+> `algorithm@0.3.0` 入口仍关闭。见 [8G 验收记录](milestone-8g-validation.md)。
 > 制定日期：2026-08-28（Asia/Shanghai）  
 > 制定基线：`codex/milestone-7f@1b0482a`；已确认 7F 合并基线为 `main@90e16e2`  
 > 研究依据：`docs/research/github-open-source-gap-analysis.md`、
