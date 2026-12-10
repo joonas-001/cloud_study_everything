@@ -57,4 +57,4 @@ The tool refuses to overwrite an existing target. Authentication failure, trunca
 
 Preserve the original backup and database. Check artifact integrity, the matching private key, disk space, and permissions. Record the failure before trying the previous verified backup. If all candidates fail, stop activation and use the local read-only version.
 
-On August 9, 2026, the 6A exercise migrated and backed up a synthetic database, restored it after removing the source, checked its digest and integrity, and ran the private preview preflight. The 6B exercise requires an off-host source. [6A exercise record (中文)](evidence/milestone-6a-backup-restore-2026-08-09.md)
+On August 9, 2026, the 6A exercise migrated and backed up a synthetic database, restored it after removing the source, checked its digest and integrity, and ran the private preview preflight. The 6B exercise requires an off-host source. [6A exercise record](evidence/milestone-6a-backup-restore-2026-08-09.en.md)

@@ -4,6 +4,8 @@
 
 This English summary covers the August 21–23, 2026 acceptance of the private single-owner deployment in Singapore. The Chinese record contains exact artifact hashes, timestamps, resource measurements, and rollback evidence. These are historical acceptance results. See [project status](../project-status.en.md) for the current project record.
 
+See the [controlled rollout runbook](milestone-6d.en.md) for the release sequence.
+
 ## Database, identity, and Runner
 
 The initial release used `5b4af163cffd0daccb99b6532cba648f7bae74a3`. The encrypted backup under policy `single-user-singapore@1.1.0` was restored using the offline private key. Cloud and local records matched at Alembic `0010`, with 47 tables, 54 rows, and matching integrity, foreign keys, event order, and content-lock evidence. The original local database, old app, synthetic database, prior configuration, and encrypted backups were retained for rollback.

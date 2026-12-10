@@ -18,6 +18,8 @@ The final run passed ten checks covering C++ and Python execution, network isola
 
 After validation, the broker was stopped and the Unix socket was removed. The production policy still had `remote_enabled=false` at the end of 6C, with zero project-labelled containers left. The infrastructure result establishes no individual learner assessment. See [6D validation](milestone-6d-validation.en.md) for the subsequent activation.
 
+See the [rehearsal runbook](milestone-6c.en.md) and [database migration evidence](evidence/milestone-6c-migration-2026-08-15.en.md).
+
 ## Delivery evidence
 
 Local `release-readiness` passed with 114 backend tests, one expected skip, 42 frontend tests, 13 static pages, and eight desktop and mobile end-to-end tests. Contract parity and the secret scan passed. PR #16 merged at `65529de`. Its PR and main-branch CI runs each recorded 22 successful jobs. [PR #16](https://github.com/joonas-001/cloud_study_everything/pull/16) · [PR CI](https://github.com/joonas-001/cloud_study_everything/actions/runs/31886478208) · [Main CI](https://github.com/joonas-001/cloud_study_everything/actions/runs/31886598716)

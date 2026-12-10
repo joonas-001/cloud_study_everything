@@ -1,5 +1,7 @@
 # 第六里程碑 6A 合成备份恢复演练记录
 
+[English](milestone-6a-backup-restore-2026-08-09.en.md) · **简体中文**
+
 > 日期：2026-08-09（Asia/Shanghai）
 > 范围：本地合成 SQLite 数据库；不包含真实用户数据、云资源、异机副本或 6B 操作。
 
