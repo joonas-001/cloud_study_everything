@@ -3,14 +3,14 @@ import { expect, test } from "@playwright/test";
 test("keeps the milestone 7C shell and real inbox state navigable", async ({ page }, testInfo) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "今天从最明确的一步开始。" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "让学习不再枯燥", exact: true })).toBeVisible();
   await expect(page.locator(".top-nav")).toHaveCount(0);
 
   const skipLink = page.getByRole("link", { name: "跳到主要内容" });
   await expect(skipLink).toHaveCSS("opacity", "0");
   await expect(skipLink).toHaveCSS("clip-path", "inset(50%)");
-  await expect(page.getByRole("heading", { name: "今日概览" })).toBeVisible();
-  await expect(page.getByText(/当前没有到期复习|复习需要处理/)).toBeVisible();
+  await expect(page.locator(".study-card")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^复习，\d+ 项$/ })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("m7c-today-home.png"), fullPage: true });
   await page.keyboard.press("Tab");
   await expect(skipLink).toBeFocused();
@@ -80,8 +80,8 @@ test("keeps the shell usable at an effective 200% zoom", async ({ page }) => {
   await page.goto("/");
 
   await expect(page.getByRole("navigation", { name: "移动端主导航" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "今天从最明确的一步开始。" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "今日概览" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "让学习不再枯燥", exact: true })).toBeVisible();
+  await expect(page.locator(".study-card")).toBeVisible();
   await expect
     .poll(() =>
       page.evaluate(

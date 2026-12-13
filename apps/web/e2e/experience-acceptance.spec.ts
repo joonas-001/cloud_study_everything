@@ -158,10 +158,10 @@ test("exposes honest loading, empty and error states", async ({ page }, testInfo
     await route.continue();
   });
   await page.goto("/");
-  await expect(page.getByRole("status").filter({ hasText: "正在聚合本地任务" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "正在读取今日任务" })).toBeVisible();
   releaseRequests();
   await page.unrouteAll({ behavior: "wait" });
-  await expect(page.getByRole("heading", { name: "今日概览" })).toBeVisible({
+  await expect(page.locator(".study-card")).toBeVisible({
     timeout: ASYNC_VIEW_TIMEOUT_MS,
   });
 
@@ -197,7 +197,7 @@ test("exposes honest loading, empty and error states", async ({ page }, testInfo
     }),
   );
   for (const [path, title] of [
-    ["/", "今日聚合读取失败"],
+    ["/", "今日任务加载失败"],
     ["/evidence", "证据中心暂时无法读取"],
     ["/settings", "设置未保存"],
   ] as const) {
@@ -246,7 +246,7 @@ test("survives repeated cross-area use without losing navigation context", async
       await page.waitForLoadState("networkidle");
       await expect(page.locator("main#main-content h1")).toBeVisible();
       if (path === "/") {
-        await expect(page.getByRole("heading", { name: "今日概览" })).toBeVisible({
+        await expect(page.locator(".study-card")).toBeVisible({
           timeout: ASYNC_VIEW_TIMEOUT_MS,
         });
       }
@@ -255,4 +255,21 @@ test("survives repeated cross-area use without losing navigation context", async
   }
 
   expect(pageErrors, "重复跨区使用不应产生未处理异常").toEqual([]);
+});
+
+test("keeps sorting independent from the study detail and restores keyboard focus", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator(".study-card");
+  const detail = page.getByRole("dialog");
+  await expect(card).toBeVisible();
+  await page.getByRole("button", { name: "演示排序" }).click();
+  await expect(page.getByRole("button", { name: "下一步" })).toBeVisible();
+  await expect(detail).toBeHidden();
+  await card.focus();
+  await page.keyboard.press("Enter");
+  await expect(detail).toBeVisible();
+  await expect(detail.getByRole("link")).toHaveAttribute("href", /^\/(diagnostic|learning)$/);
+  await page.keyboard.press("Escape");
+  await expect(detail).toBeHidden();
+  await expect(card).toBeFocused();
 });
