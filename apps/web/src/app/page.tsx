@@ -1,3 +1,5 @@
+import "./today.css";
+
 import { TodayDashboard } from "@/components/today-dashboard";
 
 export default function Home() {
