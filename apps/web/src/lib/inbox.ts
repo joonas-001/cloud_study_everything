@@ -10,36 +10,30 @@ export type InboxCategoryId =
 export type InboxCategory = {
   id: InboxCategoryId;
   title: string;
-  description: string;
 };
 
 export const INBOX_CATEGORIES: readonly InboxCategory[] = [
   {
     id: "confirmation",
-    title: "需要确认",
-    description: "必须由你明确决定后才能继续的事项。",
+    title: "待确认",
   },
   {
     id: "action",
-    title: "需要行动",
-    description: "已有确定下一步、等待你处理的事项。",
+    title: "待处理",
   },
   {
     id: "change",
-    title: "信息变化",
-    description: "规划、证据或受管来源发生的可追溯变化。",
+    title: "学习动态",
   },
   {
     id: "system",
-    title: "系统状态",
-    description: "来源检查、邮件通道等运行状态。",
+    title: "系统通知",
   },
 ] as const;
 
 export const UNCLASSIFIED_CATEGORY: InboxCategory = {
   id: "unclassified",
-  title: "未分类",
-  description: "当前受管映射无法可靠判断，保留原始类别而不臆测。",
+  title: "其他通知",
 };
 
 const CHANGE_CATEGORIES = new Set(["planning", "source_update", "evidence_update"]);
@@ -67,10 +61,10 @@ export function unreadNotificationCount(notifications: readonly NotificationResp
 
 export function notificationScope(notification: NotificationResponse): string {
   const labels: Record<string, string> = {
-    planning_proposal: "学习规划",
+    planning_proposal: "学习计划",
     source_check_run: "来源检查",
-    source_change_candidate: "来源变化候选",
-    learning_run: "学习执行与证据",
+    source_change_candidate: "资料更新",
+    learning_run: "学习记录",
   };
   if (notification.related_type && labels[notification.related_type]) {
     return labels[notification.related_type];
@@ -78,9 +72,7 @@ export function notificationScope(notification: NotificationResponse): string {
   if (notification.category === "email_test") {
     return "通知设置";
   }
-  return notification.related_type
-    ? `未识别范围：${notification.related_type}`
-    : "未提供关联范围";
+  return "";
 }
 
 export function notificationHref(notification: NotificationResponse): string | null {
@@ -93,7 +85,7 @@ export function notificationHref(notification: NotificationResponse): string | n
     return "/learning";
   }
   if (notification.category === "email_test") {
-    return "/settings";
+    return "/settings#email";
   }
   return null;
 }
@@ -114,5 +106,20 @@ export const INBOX_UPDATED_EVENT = "cloud-study:inbox-updated";
 export function announceInboxUpdated(): void {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event(INBOX_UPDATED_EVENT));
+  }
+}
+
+export function testEmailFeedback(status: NotificationResponse["email_status"]) {
+  switch (status) {
+    case "sent":
+      return { tone: "success", text: "测试邮件已发出，请查看收件箱或垃圾邮件。" } as const;
+    case "queued":
+      return { tone: "info", text: "测试邮件等待发送，请保持服务运行。" } as const;
+    case "failed":
+      return { tone: "error", text: "测试邮件发送失败，请检查邮箱地址、发件服务器和密码后重试。" } as const;
+    case "cancelled":
+      return { tone: "warning", text: "已取消发送测试邮件。" } as const;
+    default:
+      return { tone: "warning", text: "测试邮件未发送，请先开启邮件提醒并保存设置。" } as const;
   }
 }

@@ -16,19 +16,19 @@
   --reading-measure: 72ch;
 
   /* Evidence-first light theme. Text and interactive pairs target WCAG AA. */
-  --color-canvas: #edf2ef;
-  --color-canvas-raised: #f4f7f5;
-  --color-surface: #fbfcfb;
-  --color-surface-subtle: #e5ede9;
-  --color-surface-muted: #f0f4f2;
-  --color-text: #172624;
-  --color-text-muted: #52635f;
-  --color-text-subtle: #667671;
-  --color-border: #c7d2cd;
-  --color-border-strong: #9dafaa;
-  --color-action: #175b5d;
-  --color-action-hover: #0d4244;
-  --color-action-soft: #dcebea;
+  --color-canvas: #f5f8ff;
+  --color-canvas-raised: #f9fbff;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #edf2ff;
+  --color-surface-muted: #f5f7fc;
+  --color-text: #101b44;
+  --color-text-muted: #525e7d;
+  --color-text-subtle: #596789;
+  --color-border: #d9e1f2;
+  --color-border-strong: #95a6c7;
+  --color-action: #415cca;
+  --color-action-hover: #293e9c;
+  --color-action-soft: #dee5ff;
   --color-accent: #8a4f2d;
   --color-accent-soft: #f6ece5;
   --color-accent-border: #c99b80;
@@ -40,7 +40,7 @@
   --color-success-border: #82ad9b;
   --color-warning: #7a5617;
   --color-warning-soft: #fbf1d8;
-  --color-focus: #087f7a;
+  --color-focus: #3457cc;
   --color-on-action: #ffffff;
   --color-code-surface: #101b1b;
   --color-on-code: #e9f2ef;
@@ -61,8 +61,8 @@
   --radius-lg: 1rem;
   --radius-pill: 999px;
   --control-size: 2.75rem;
-  --shadow-low: 0 0.75rem 2.5rem rgb(24 47 45 / 7%);
-  --shadow-focus: 0 0 0 0.25rem rgb(8 127 122 / 18%);
+  --shadow-low: 0 0.75rem 2.5rem rgb(38 67 132 / 7%);
+  --shadow-focus: 0 0 0 0.25rem rgb(65 92 202 / 18%);
 
   /* Motion */
   --duration-fast: 120ms;

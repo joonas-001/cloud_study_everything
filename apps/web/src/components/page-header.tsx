@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 type ContextItem = {
@@ -7,24 +8,24 @@ type ContextItem = {
 };
 
 export function PageHeader({
-  eyebrow,
+  parent,
   title,
   description,
   context = [],
   actions,
 }: Readonly<{
-  eyebrow: string;
+  parent?: { label: string; href: string };
   title: string;
-  description: string;
+  description?: string;
   context?: readonly ContextItem[];
   actions?: ReactNode;
 }>) {
   return (
     <header className="page-header">
       <div className="page-header__copy">
-        <div className="eyebrow">{eyebrow}</div>
+        {parent && <Link className="page-parent" href={parent.href}>← {parent.label}</Link>}
         <h1>{title}</h1>
-        <p>{description}</p>
+        {description && <p>{description}</p>}
         {actions ? <div className="page-header__actions">{actions}</div> : null}
       </div>
       {context.length ? (

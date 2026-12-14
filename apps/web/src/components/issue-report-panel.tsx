@@ -13,11 +13,11 @@ type OptionalField = IssueReportPreviewRequest["included_optional_fields"][numbe
 
 const OPTIONAL_FIELD_LABELS: Record<OptionalField, string> = {
   page_route: "页面路由",
-  operation_type: "受管操作类型",
+  operation_type: "操作类型",
   skill_version: "精确技能版本",
-  request_audit_id: "请求审计 UUID",
+  request_audit_id: "请求编号",
   reason_code: "原因码",
-  event_names: "受管事件名称",
+  event_names: "相关操作",
   runner_details: "Runner 协议与运行时",
 };
 const DEFAULT_OPTIONAL_FIELDS: Array<OptionalField> = [
@@ -108,7 +108,7 @@ export function IssueReportPanel() {
   return (
     <section className="panel settings-section issue-report-panel">
       <header>
-        <span className="eyebrow">System status · Issue reporting</span>
+        <span className="eyebrow">问题反馈</span>
         <h2>报告问题</h2>
         <p>
           本地生成允许列表诊断，完整预览并删除可选字段后再复制。系统不会自动提交、评论或上传附件。
@@ -180,7 +180,7 @@ export function IssueReportPanel() {
               <option value="save_settings">保存设置</option>
               <option value="diagnostic">诊断</option>
               <option value="planning">规划</option>
-              <option value="learning">学习执行</option>
+              <option value="learning">学习任务</option>
               <option value="evidence">证据</option>
               <option value="runner">Runner</option>
               <option value="export">导出</option>
@@ -208,7 +208,7 @@ export function IssueReportPanel() {
             </select>
           </label>
           <label>
-            请求审计 UUID（选填）
+            请求编号（选填）
             <input
               value={auditId}
               maxLength={36}
@@ -287,7 +287,7 @@ export function IssueReportPanel() {
         <div className="issue-report-preview">
           <div className="section-heading-row">
             <div>
-              <span className="eyebrow">Preview only</span>
+              <span className="eyebrow">仅预览</span>
               <h3>将复制的完整诊断</h3>
             </div>
             <span className="status-chip status-chip--neutral">

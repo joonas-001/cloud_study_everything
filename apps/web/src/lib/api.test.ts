@@ -21,6 +21,11 @@ import {
 } from "./api";
 
 describe("diagnostic API helpers", () => {
+  it("explains the next action when a learning request fails", () => {
+    expect(messageForError(new ApiError(409, "runner_busy", "busy"))).toContain("上一段代码");
+    expect(messageForError(new ApiError(409, "planning_proposal_not_saved", "draft"))).toContain("先保存学习计划");
+  });
+
   it("reads the deployment boundary through the same-origin-capable client", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ mode: "private_preview" }), {
@@ -161,7 +166,7 @@ describe("diagnostic API helpers", () => {
 
   it("does not mislabel a browser connection failure as a local-only error", () => {
     expect(messageForError(new TypeError("Failed to fetch"))).toBe(
-      "无法连接 API。请检查当前网络与应用服务后重试。",
+      "连接失败，请检查网络和服务是否正常后重试。",
     );
   });
 

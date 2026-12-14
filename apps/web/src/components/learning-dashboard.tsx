@@ -44,6 +44,12 @@ export function LearningDashboard({
   skillId,
   skillVersion,
 }: LearningDashboardProps) {
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (!saved) return;
+    const timer = window.setTimeout(() => setSaved(false), 2600);
+    return () => window.clearTimeout(timer);
+  }, [saved]);
   const [diagnostic, setDiagnostic] =
     useState<DiagnosticSessionResponse | null>(null);
   const [proposal, setProposal] = useState<PlanningProposalResponse | null>(
@@ -174,6 +180,7 @@ export function LearningDashboard({
     }
     void run(async () => {
       const updated = await updatePlanningStatus(proposal.id, { status });
+      if (updated.status === "saved_preview") setSaved(true);
       setProposal(updated.status === "rejected" ? null : updated);
     });
   }
@@ -196,18 +203,57 @@ export function LearningDashboard({
     return (
         <section className="panel loading-panel" role="status" aria-live="polite" aria-busy="true">
         <span className="loading-dot" aria-hidden="true" />
-        正在读取本地规划和来源……
+        正在加载学习计划…
       </section>
     );
   }
 
   return (
-    <div className={`learning-layout ${candidates.some((item) => item.status === "pending") ? "has-sidebar" : ""}`}>
+    <div className="learning-layout">
       <section className="learning-main">
+        {saved && <div role="status" className="plan-toast">✓ 学习计划已保存</div>}
         {error ? (
           <StatusMessage tone="error" title="暂时无法完成操作">
             {error}
           </StatusMessage>
+        ) : null}
+
+        {!diagnostic ? (
+          <section className="panel empty-state learning-empty">
+            <span className="step-mark">01</span>
+            <h2>先测一测基础</h2>
+            <p>先回答几道题。完成诊断后，就能根据你的起点安排学习计划。</p>
+            <Link className="primary-button" href="/diagnostic">
+              开始诊断
+            </Link>
+          </section>
+        ) : diagnostic.status === "active" ? (
+          <section className="panel empty-state learning-empty">
+            <span className="step-mark">02</span>
+            <h2>诊断仍在进行</h2>
+            <p>请先结束本次诊断，再生成学习计划。</p>
+            <Link className="primary-button" href="/diagnostic">
+              继续诊断
+            </Link>
+          </section>
+        ) : null}
+
+        {diagnostic?.status === "ended" && !proposal ? (
+          <section className="panel empty-state learning-empty">
+            <span className="step-mark">03</span>
+            <h2>制定学习计划</h2>
+            <p>
+              计划会根据诊断结果在本机生成。系统无法判断文字回答是否正确，也不会据此认定你已掌握。
+            </p>
+            <button
+              className="primary-button"
+              type="button"
+              disabled={busy}
+              onClick={generateProposal}
+            >
+              生成学习计划
+            </button>
+          </section>
         ) : null}
 
         <LearningExecutionPanel
@@ -216,12 +262,13 @@ export function LearningDashboard({
           skillVersion={skillVersion}
         />
 
+        <details className="lesson-fold"><summary>检查资料更新</summary>
         <section className="panel learning-control" aria-labelledby="learning-basis-title">
           <div>
-            <span className="preview-badge">规划与来源依据</span>
-            <h2 id="learning-basis-title">开始前复核受管来源</h2>
+            <span className="preview-badge">学习资料</span>
+            <h2 id="learning-basis-title">检查学习资料</h2>
             <p>
-              开始学习时会检查当前预览引用的受监测来源。远程失败不会阻止学习，但会明确标记风险。
+              检查参考资料是否有变化，不影响学习进度。
             </p>
           </div>
           <div className="learning-control-actions">
@@ -231,7 +278,7 @@ export function LearningDashboard({
               disabled={busy}
               onClick={() => checkSources(false)}
             >
-              开始今日学习
+              检查更新
             </button>
             <button
               className="text-button"
@@ -239,7 +286,7 @@ export function LearningDashboard({
               disabled={busy}
               onClick={() => checkSources(true)}
             >
-              手动重新检查来源
+              重新检查
             </button>
           </div>
         </section>
@@ -282,72 +329,10 @@ export function LearningDashboard({
           </section>
         ) : null}
 
-        {!diagnostic ? (
-          <section className="panel empty-state learning-empty">
-            <span className="step-mark">01</span>
-            <h2>先完成诊断预览</h2>
-            <p>规划必须锁定一份已结束的诊断记录，不能跳过真实起点。</p>
-            <Link className="primary-button" href="/diagnostic">
-              前往算法诊断
-            </Link>
-          </section>
-        ) : diagnostic.status === "active" ? (
-          <section className="panel empty-state learning-empty">
-            <span className="step-mark">02</span>
-            <h2>诊断仍在进行</h2>
-            <p>结束当前诊断后，才能生成锁定该记录的本地规划预览。</p>
-            <Link className="primary-button" href="/diagnostic">
-              继续诊断
-            </Link>
-          </section>
-        ) : null}
-
-        {diagnostic?.status === "ended" && !proposal ? (
-          <section className="panel empty-state learning-empty">
-            <span className="step-mark">03</span>
-            <h2>生成来源支持的规划预览</h2>
-            <p>
-              本地模拟器会生成可复现的共同主干入口安排。它无法判断自由文本答案是否正确，不会产生掌握结论。
-            </p>
-            <button
-              className="primary-button"
-              type="button"
-              disabled={busy}
-              onClick={generateProposal}
-            >
-              生成本地规划预览
-            </button>
-          </section>
-        ) : null}
-
+        </details>
         {proposal ? (
-          <section className="plan-preview">
-            <header className="plan-header">
-              <div>
-                <span className="eyebrow">
-                  {proposal.provider_id} · {proposal.model_id}
-                </span>
-                <h2>{proposal.title}</h2>
-                <p>{proposal.rationale}</p>
-              </div>
-              <span className="status">
-                {proposal.status === "draft"
-                  ? "可修改"
-                  : proposal.status === "saved_preview"
-                    ? "预览已保存"
-                    : "已否决"}
-              </span>
-            </header>
-
-            <aside className="plan-limitations">
-              <strong>当前限制</strong>
-              <ul>
-                {proposal.limitations.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </aside>
-
+          <details className="lesson-fold plan-preview" key={proposal.status} open={proposal.status === "draft"}>
+            <summary>{proposal.status === "draft" ? "调整学习计划" : "查看学习计划"} · {proposal.units.length} 个单元</summary>
             <ol className="plan-units">
               {proposal.units.map((unit) => (
                 <li className="plan-unit" key={unit.id}>
@@ -358,7 +343,7 @@ export function LearningDashboard({
                     <header>
                       <div>
                         <span>{unit.estimated_minutes} 分钟</span>
-                        <h3>{unit.title}</h3>
+                        <h3>{unit.title === "入口阶段综合证据检查" ? "综合练习与复习" : unit.title}</h3>
                       </div>
                       {proposal.status === "draft" ? (
                         <button
@@ -371,7 +356,8 @@ export function LearningDashboard({
                         </button>
                       ) : null}
                     </header>
-                    <p>{unit.objective}</p>
+                    <p>{unit.objective.startsWith("汇总解释、双语言代码文本") ? "用两种语言完成练习，解释你的选择，再按计划复习。" : unit.objective}</p>
+                    <details className="lesson-fold"><summary>学习要求与参考资料</summary>
                     <dl>
                       <div>
                         <dt>为什么安排</dt>
@@ -401,6 +387,7 @@ export function LearningDashboard({
                         </a>
                       ))}
                     </div>
+                    </details>
                   </div>
                 </li>
               ))}
@@ -414,7 +401,7 @@ export function LearningDashboard({
                   disabled={busy}
                   onClick={() => setStatus("saved_preview")}
                 >
-                  保存这份预览
+                  保存计划
                 </button>
                 <button
                   className="end-link"
@@ -422,18 +409,18 @@ export function LearningDashboard({
                   disabled={busy}
                   onClick={() => setStatus("rejected")}
                 >
-                  否决这份预览
+                  放弃计划
                 </button>
               </div>
             ) : null}
-          </section>
+          </details>
         ) : null}
 
         {editing ? (
           <form className="panel plan-editor" onSubmit={saveUnit}>
             <div>
-              <span className="eyebrow">修改规划单元</span>
-              <h2>{editing.unit.template_unit_id}</h2>
+              <span className="eyebrow">修改学习安排</span>
+              <h2>{editing.unit.title}</h2>
             </div>
             <label>
               标题
@@ -509,10 +496,10 @@ export function LearningDashboard({
       </section>
 
       {candidates.some((item) => item.status === "pending") ? (
-        <aside className="learning-sidebar">
+        <details className="lesson-fold"><summary>有资料更新待确认</summary>
           <section className="panel candidate-list">
-            <span className="eyebrow">Review required</span>
-            <h2>来源变化候选</h2>
+            <span className="eyebrow">待确认</span>
+            <h2>资料更新</h2>
             {candidates
               .filter((item) => item.status === "pending")
               .map((candidate) => (
@@ -528,7 +515,7 @@ export function LearningDashboard({
                         handleCandidate(candidate.id, "accepted")
                       }
                     >
-                      接受候选
+                      确认更新
                     </button>
                     <button
                       className="text-button"
@@ -544,7 +531,7 @@ export function LearningDashboard({
                 </article>
               ))}
           </section>
-        </aside>
+        </details>
       ) : null}
     </div>
   );

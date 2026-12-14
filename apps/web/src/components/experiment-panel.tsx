@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useMemo, useState } from "react";
 
 import { StatusMessage } from "@/components/status-message";
@@ -35,7 +37,7 @@ import {
 } from "@/lib/experiments";
 
 const TRANSITION_COPY: Record<string, string> = {
-  approve: "批准本地实验",
+  approve: "确认计划",
   start: "开始",
   paused: "暂停",
   resume: "恢复",
@@ -71,13 +73,13 @@ export function ExperimentPanel() {
     "中国大陆中文市场中的初级 C++ 后端与算法应用岗位",
   );
   const [hypothesis, setHypothesis] = useState(
-    "限定范围的 Runner 与作品证据足以支持一次低风险求职材料验证。",
+    "我想看看现有练习和作品是否能说明我适合这个岗位。",
   );
   const [plannedAction, setPlannedAction] = useState(
-    "先在本地整理作品说明；满足真实动作门禁后，由我在产品外自行投递。",
+    "先整理作品说明，确认准备充分后自行投递。",
   );
   const [successMetric, setSuccessMetric] = useState(
-    "形成一份可复核作品说明，并记录外部动作是否获得回应。",
+    "写好作品说明，记录投递后有没有收到回复。",
   );
   const [reviewOn, setReviewOn] = useState(() => localDateAfter(7));
 
@@ -407,22 +409,28 @@ export function ExperimentPanel() {
   if (loading) {
     return (
       <p className="empty-state" role="status" aria-live="polite" aria-busy="true">
-        正在读取本地实验记录…
+        正在加载求职记录…
       </p>
     );
   }
   if (scopes.length === 0) {
-    return <p className="empty-state">请先创建 algorithm@0.2.2 学习记录。</p>;
+    return (
+      <section className="m7-empty-state">
+        <h2>还没有学习记录</h2>
+        <p>先在“我的学习”里开始学习，再回来查看求职准备情况。</p>
+        <Link href="/learning" className="primary-button">进入我的学习</Link>
+      </section>
+    );
   }
 
   return (
     <section className="experiment-shell" aria-labelledby="experiment-title">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Governed local experiment · 5C</p>
-          <h2 id="experiment-title">把求职假设变成可停止、可复盘的本地实验。</h2>
+          <p className="eyebrow">本地求职记录</p>
+          <h2 id="experiment-title">制定求职计划</h2>
         </div>
-        <span className="boundary-badge">不自动执行外部动作</span>
+        <span className="boundary-badge">仅记录，不代投</span>
       </div>
 
       {error ? (
@@ -456,17 +464,17 @@ export function ExperimentPanel() {
         </div>
         <div>
           <strong>关联市场研究</strong>
-          <p>{marketRunId ? "已关联最新同目标记录" : "没有可关联记录；真实动作会保持阻断"}</p>
+          <p>{marketRunId ? "已关联最新同目标记录" : "缺少相关记录，暂时无法记录求职行动"}</p>
         </div>
       </div>
 
       {goal?.goal_kind !== "employment" ? (
         <div className="notice">
-          请先在“目标与准备度”中明确选择就业准备。系统不会默认你希望变现，也不会为接单或产品化创建首版实验。
+          如需制定求职计划，请先在“目标与差距”中选择就业。
         </div>
       ) : (
         <details className="experiment-create" open={experiments.length === 0}>
-          <summary>新建就业实验草稿</summary>
+          <summary>新建求职计划</summary>
           <div className="experiment-form-grid">
             <label>
               标题
@@ -489,7 +497,7 @@ export function ExperimentPanel() {
               />
             </label>
             <label>
-              准备自行执行的动作
+              我打算做什么
               <textarea
                 value={plannedAction}
                 maxLength={3000}
@@ -522,14 +530,14 @@ export function ExperimentPanel() {
             onClick={() => void create()}
             type="button"
           >
-            保存草稿并评估门禁
+            保存草稿并检查条件
           </button>
         </details>
       )}
 
       {experiments.length > 0 ? (
         <label className="experiment-picker">
-          历史实验
+          以往的求职计划
           <select value={selectedId} onChange={(e) => void chooseExperiment(e.target.value)}>
             {experiments.map((item) => (
               <option value={item.id} key={item.id}>
@@ -557,7 +565,7 @@ export function ExperimentPanel() {
           </header>
 
           <section className="experiment-reasons">
-            <h4>门禁依据</h4>
+            <h4>需要满足的条件</h4>
             <ul>
               {experiment.gate_reason_codes.map((code) => (
                 <li key={code}>{experimentReasonCopy(code)}</li>
@@ -568,7 +576,7 @@ export function ExperimentPanel() {
               onClick={() => void run(() => reevaluateExperimentGate(experiment.id))}
               type="button"
             >
-              重新核对当前证据
+              重新检查准备情况
             </button>
           </section>
 
@@ -626,7 +634,7 @@ export function ExperimentPanel() {
 
           {experiment.status === "active" ? (
             <section className="experiment-subsection">
-              <h4>记录已在产品外完成的求职动作</h4>
+              <h4>记录投递或面试</h4>
               <p>
                 此表单不会投递任何内容。只有 action_ready 时才接受记录，否则后端会拒绝。
               </p>
@@ -871,7 +879,7 @@ export function ExperimentPanel() {
           </details>
         </article>
       ) : (
-        <p className="empty-state">还没有 5C 实验记录。</p>
+        <p className="empty-state">暂无求职记录。</p>
       )}
     </section>
   );

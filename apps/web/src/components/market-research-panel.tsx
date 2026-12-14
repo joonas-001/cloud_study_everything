@@ -30,7 +30,7 @@ const statusLabels: Record<MarketResearchRunResponse["status"], string> = {
   synthesis_pending: "官方材料已就绪，等待你确认 AI 综合",
   synthesis_in_progress: "DeepSeek 综合进行中，请勿重复提交",
   recovery_required: "付费调用状态未知，等待你确认对账结束",
-  review_pending: "AI 综合待人工复核",
+  review_pending: "请核对 AI 的分析结果",
   completed: "本次研究已结束",
   blocked: "来源不足，已阻断",
   failed: "本次研究已停止",
@@ -350,8 +350,8 @@ export function MarketResearchPanel() {
       <section className="panel research-governance">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">Approved scope</span>
-            <h2>中国大陆市场范围与费用硬上限</h2>
+            <span className="eyebrow">研究范围</span>
+            <h2>研究范围与费用上限</h2>
           </div>
           <span className="status">仅 DeepSeek V4 Flash</span>
         </div>
@@ -398,11 +398,11 @@ export function MarketResearchPanel() {
           {(["employment", "freelancing", "productization"] as const).map(
             (path) => (
               <p key={path}>
-                <strong>{path} 证据能力：</strong>
+                <strong>{{ employment: "就业", freelancing: "接单", productization: "产品化" }[path as "employment" | "freelancing" | "productization"]}：</strong>
                 {evidenceCapabilities[path]?.coverage ===
                 "conclusive_supported"
-                  ? "具备受管直接信号，可在门禁满足时形成有限结论"
-                  : `当前来源体系不支持判断：${String(
+                  ? "已有相关数据，核实后可供参考"
+                  : `资料不足，暂时无法判断：${String(
                       evidenceCapabilities[path]?.reason ?? "未声明原因",
                     )}`}
               </p>
@@ -424,7 +424,7 @@ export function MarketResearchPanel() {
       <section className="panel research-sources">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">Official allowlist</span>
+            <span className="eyebrow">官方来源</span>
             <h2>只访问已审查的官方来源</h2>
           </div>
           <span>{catalogSources.length} 个来源</span>
@@ -448,7 +448,7 @@ export function MarketResearchPanel() {
                   {localTime(access?.latest_attempt_at ?? null)}
                 </small>
                 <small>
-                  最近成功快照：{localTime(access?.latest_success_at ?? null)}
+                  上次成功更新：{localTime(access?.latest_success_at ?? null)}
                   {access?.cooling_down
                     ? ` · 下次可访问 ${localTime(access.next_allowed_at)}`
                     : " · 当前可访问"}
@@ -466,12 +466,12 @@ export function MarketResearchPanel() {
             当前所有来源仍在冷却中，最早可于{" "}
             {localTime(sourceAccessPolicy?.next_allowed_at ?? null)}
             再次检查（{remainingTime(sourceAccessPolicy?.remaining_seconds ?? 0)}
-            ）。失败原因和历史快照仍可查看。
+            ）。仍可查看失败原因和以往记录。
           </StatusMessage>
         ) : sourceAccessPolicy?.blocked_source_ids.length ? (
           <StatusMessage tone="warning">
             {sourceAccessPolicy.blocked_source_ids.length} 个来源仍在冷却中；本次只访问已到期来源，
-            其余来源复用既有快照，不会重复请求站点。
+            其他资料沿用上次的结果。
           </StatusMessage>
         ) : null}
       </section>
@@ -479,7 +479,7 @@ export function MarketResearchPanel() {
       <section className="panel research-control">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">Explicit controls</span>
+            <span className="eyebrow">访问与费用</span>
             <h2>每一步都由你确认</h2>
           </div>
           {run ? <span className="status">{statusLabels[run.status]}</span> : null}
@@ -513,7 +513,7 @@ export function MarketResearchPanel() {
                 disabled={busy}
                 onChange={(event) => setProfileId(event.target.value)}
               >
-                <option value="">请选择已锁定的档案</option>
+                <option value="">请选择本次使用的配置</option>
                 {approvedProfiles.map((profile) => (
                   <option key={profile.id} value={profile.id}>
                     {profile.display_name} · {profile.model_id}
@@ -552,7 +552,7 @@ export function MarketResearchPanel() {
 
         {!contexts.length ? (
           <StatusMessage tone="warning">
-            当前没有与受管研究目录匹配的变现目标。请先在“目标与准备度”页明确选择就业、接单或产品化目标；系统不会默认你希望变现。
+            如需研究市场，请先在“目标与差距”中选择就业、接单或产品化。
           </StatusMessage>
         ) : null}
 
@@ -572,13 +572,7 @@ export function MarketResearchPanel() {
             <div className="outbound-preview" aria-label="本次外发材料预览">
               <strong>发送前最终材料预览</strong>
               <p>
-                响应协议：
-                {String(
-                  outboundPreview.response_protocol ??
-                    "limited_background_v1",
-                )}
-                。模型只能返回背景摘要和限制；路径状态由后端固定为
-                indeterminate，内容影响固定为 no_change。
+                AI 只会整理背景信息和局限，不会替你判断就业、接单或产品化前景，也不会修改学习内容。
               </p>
               <p>将发送：</p>
               <ul>
@@ -782,7 +776,7 @@ export function MarketResearchPanel() {
 
         {run ? (
           <details className="research-audit">
-            <summary>查看本次研究审计摘要</summary>
+            <summary>查看本次研究详情</summary>
             <dl>
               <div>
                 <dt>研究 ID</dt>
@@ -838,7 +832,7 @@ export function MarketResearchPanel() {
         ) : null}
 
         <details className="research-audit">
-          <summary>查看历史研究与审计事件</summary>
+          <summary>查看历史研究和操作记录</summary>
           <p>最近 {history.runs.length} 次研究，{history.events.length} 条事件。</p>
           <ul>
             {history.events.slice(0, 20).map((event) => (

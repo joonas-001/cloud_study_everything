@@ -14,6 +14,7 @@ import {
   INBOX_CATEGORIES,
   notificationHref,
   notificationScope,
+  testEmailFeedback,
   UNCLASSIFIED_CATEGORY,
   unreadNotificationCount,
 } from "@/lib/inbox";
@@ -22,10 +23,12 @@ export function InboxCenter() {
   const [notifications, setNotifications] = useState<Array<NotificationResponse>>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [failedAction, setFailedAction] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setFailedAction(false);
     setError(null);
     try {
       await processEmailOutbox().catch(() => null);
@@ -76,12 +79,14 @@ export function InboxCenter() {
     const unclassified = notifications.filter(
       (notification) => classifyNotification(notification) === "unclassified",
     );
+    const populated = managed.filter(group => group.notifications.length > 0);
     return unclassified.length > 0
-      ? [...managed, { ...UNCLASSIFIED_CATEGORY, notifications: unclassified }]
-      : managed;
+      ? [...populated, { ...UNCLASSIFIED_CATEGORY, notifications: unclassified }]
+      : populated;
   }, [notifications]);
 
   async function markRead(notificationId: string) {
+    setFailedAction(true);
     setBusyId(notificationId);
     setError(null);
     try {
@@ -102,55 +107,35 @@ export function InboxCenter() {
   return (
     <>
       <PageHeader
-        eyebrow="Inbox · 7C"
-        title="把需要了解、确认或处理的变化放在同一个地方。"
-        description="收件箱读取真实站内通知，并按受管字段分类；未知类别会明确保留为未分类，不根据标题臆测。"
-        context={[
-          {
-            label: "未读状态",
-            value: loading ? "读取中" : error ? "读取失败" : `${unreadCount} 条未读`,
-            tone: unreadCount > 0 || error ? "warning" : "positive",
-          },
-          { label: "通知总数", value: loading ? "读取中" : `${notifications.length} 条` },
-          { label: "通知偏好", value: "在设置中管理" },
-        ]}
+        title="通知"
+        description={!loading && notifications.length ? (unreadCount ? `${unreadCount} 条未读` : "全部已读") : undefined}
         actions={
           <>
             <button className="primary-button" type="button" disabled={loading} onClick={() => void load()}>
-              刷新收件箱
+              {loading ? "刷新中…" : "刷新"}
             </button>
-            <Link className="secondary-link" href="/settings">
-              管理通知偏好
+            <Link className="secondary-link" href="/settings#email">
+              邮件设置
             </Link>
           </>
         }
       />
 
       {error ? (
-        <StatusMessage tone="error" title="收件箱读取失败">
+        <StatusMessage tone="error" title={failedAction ? "未能标为已读" : "通知加载失败"}>
           {error}
         </StatusMessage>
       ) : null}
 
-      <section className="m7-hub-section" aria-labelledby="inbox-categories-title" aria-busy={loading}>
-        <div className="m7-section-heading">
-          <div>
-            <span className="eyebrow">Message taxonomy</span>
-            <h2 id="inbox-categories-title">真实站内通知</h2>
-          </div>
-          <p>已读只表示你看过这条消息，不代表关联任务完成、证据成立或阻断解除。</p>
-        </div>
-
+      <section className="m7-hub-section" aria-label="通知列表" aria-busy={loading}>
         {loading ? (
         <div className="panel loading-panel" role="status" aria-live="polite" aria-busy="true">
             <span className="loading-dot" aria-hidden="true" />
-            正在读取站内通知……
+            正在加载通知…
           </div>
-        ) : notifications.length === 0 ? (
+        ) : error && notifications.length === 0 ? null : notifications.length === 0 ? (
           <div className="m7-empty-state">
-            <h3>目前没有站内通知</h3>
-            <p>规划、证据和来源流程产生变化后会在这里留下可追溯记录。</p>
-            <Link href="/learning">进入学习工作区</Link>
+            <h2>暂无通知</h2>
           </div>
         ) : (
           <div className="inbox-groups">
@@ -158,31 +143,26 @@ export function InboxCenter() {
               <section className="inbox-group" aria-labelledby={`inbox-${category.id}`} key={category.id}>
                 <header>
                   <div>
-                    <h3 id={`inbox-${category.id}`}>{category.title}</h3>
-                    <p>{category.description}</p>
+                    <h2 id={`inbox-${category.id}`}>{category.title}</h2>
                   </div>
                   <span>{category.notifications.length} 条</span>
                 </header>
-                {category.notifications.length === 0 ? (
-                  <p className="inbox-group__empty">当前没有此类事项。</p>
-                ) : (
                   <ol>
                     {category.notifications.map((notification) => {
                       const href = notificationHref(notification);
+                      const scope = notificationScope(notification);
+                      const planReady = notification.category === "planning" && ["规划预览已生成", "学习计划已生成"].includes(notification.title);
                       return (
                         <li className={notification.read_at ? "is-read" : "is-unread"} key={notification.id}>
                           <div className="inbox-message__meta">
                             <span>{notification.read_at ? "已读" : "未读"}</span>
                             <span>{formatNotificationTime(notification.created_at)}</span>
-                            <span>范围：{notificationScope(notification)}</span>
-                            {category.id === "unclassified" ? (
-                              <span>原始类别：{notification.category}</span>
-                            ) : null}
+                            {scope && <span>{scope}</span>}
                           </div>
-                          <h4>{notification.title}</h4>
-                          <p>{notification.message}</p>
+                          <h3>{notification.category === "email_test" ? "测试邮件" : planReady ? "学习计划已生成" : notification.title}</h3>
+                          <p>{notification.category === "email_test" ? testEmailFeedback(notification.email_status).text : planReady && notification.message === "本地确定性规划预览已生成，请检查安排原因、完成标准和来源。" ? "请确认学习安排、完成要求和参考资料。" : notification.message}</p>
                           <div className="inbox-message__actions">
-                            {href ? <Link href={href}>查看关联页面</Link> : <span>没有可靠的关联入口</span>}
+                            {href && <Link href={href}>{href === "/learning" ? (planReady ? "查看计划" : "查看学习任务") : "邮件设置"}</Link>}
                             {!notification.read_at ? (
                               <button
                                 className="text-button"
@@ -198,7 +178,6 @@ export function InboxCenter() {
                       );
                     })}
                   </ol>
-                )}
               </section>
             ))}
           </div>

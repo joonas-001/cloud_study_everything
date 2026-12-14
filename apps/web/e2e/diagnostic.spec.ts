@@ -24,47 +24,47 @@ test("keeps the milestone 7C shell and real inbox state navigable", async ({ pag
     const mobileNavigation = page.getByRole("navigation", { name: "移动端主导航" });
     await expect(mobileNavigation).toBeVisible();
     await expect(page.getByLabel("应用导航")).toBeHidden();
-    await expect(mobileNavigation.getByRole("link", { name: "今日" })).toHaveAttribute(
+    await expect(mobileNavigation.getByRole("link", { name: "首页" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    await mobileNavigation.getByRole("link", { name: /证据/ }).click();
+    await mobileNavigation.getByRole("link", { name: /学习记录/ }).click();
     await expect(
-      page.getByRole("heading", { name: "看见证据，也看见精确范围与限制。" }),
+      page.getByRole("heading", { level: 1, name: "学习记录", exact: true }),
     ).toBeVisible();
     await expect(
       page
-        .getByRole("heading", { name: "还没有可汇总的学习执行" })
-        .or(page.getByRole("heading", { name: "六维能力证据" })),
+        .getByRole("heading", { name: "暂无学习记录" })
+        .or(page.getByRole("heading", { name: "六项能力记录" })),
     ).toBeVisible();
     await mobileNavigation.getByRole("link", { name: "更多" }).click();
-    await expect(page.getByRole("heading", { name: "更多一级能力" })).toBeVisible();
-    await page.getByRole("link", { name: /目标与行动/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "更多", exact: true })).toBeVisible();
+    await page.getByRole("link", { name: /学习目标/ }).click();
   } else {
     const desktopNavigation = page.getByRole("navigation", { name: "主导航" });
     await expect(desktopNavigation).toBeVisible();
     await expect(page.getByRole("navigation", { name: "移动端主导航" })).toBeHidden();
-    await expect(desktopNavigation.getByRole("link", { name: "今日" })).toHaveAttribute(
+    await expect(desktopNavigation.getByRole("link", { name: "首页" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    await desktopNavigation.getByRole("link", { name: "证据" }).click();
+    await desktopNavigation.getByRole("link", { name: "学习记录" }).click();
     await expect(
-      page.getByRole("heading", { name: "看见证据，也看见精确范围与限制。" }),
+      page.getByRole("heading", { level: 1, name: "学习记录", exact: true }),
     ).toBeVisible();
     await expect(
       page
-        .getByRole("heading", { name: "还没有可汇总的学习执行" })
-        .or(page.getByRole("heading", { name: "六维能力证据" })),
+        .getByRole("heading", { name: "暂无学习记录" })
+        .or(page.getByRole("heading", { name: "六项能力记录" })),
     ).toBeVisible();
-    await desktopNavigation.getByRole("link", { name: "目标与行动" }).click();
+    await desktopNavigation.getByRole("link", { name: "学习目标" }).click();
   }
 
-  await expect(page.getByRole("heading", { name: /先明确目标/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "学习目标", exact: true })).toBeVisible();
   await page.goto("/inbox");
   await expect(page.getByRole("heading", { name: /需要了解、确认或处理/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "真实站内通知" })).toBeVisible();
-  await expect(page.getByText(/条未读|目前没有站内通知/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "通知", level: 1 })).toBeVisible();
+  await expect(page.locator("main").getByText(/条未读|全部已读|暂无通知/).first()).toBeVisible();
 });
 
 test("keeps the shell usable at an effective 200% zoom", async ({ page }) => {
@@ -108,6 +108,7 @@ test("applies the milestone 7E accessibility baseline", async ({ page }) => {
   });
   expect(transitionDurationSeconds).toBeLessThanOrEqual(0.001);
 
+  await page.getByRole("checkbox", { name: /开启邮件提醒/ }).check();
   const recipient = page.getByLabel("收件邮箱");
   await recipient.fill("not-an-email");
   expect(
@@ -152,7 +153,7 @@ test("applies the milestone 7E accessibility baseline", async ({ page }) => {
     document.documentElement.style.fontSize = "200%";
   });
   await expect(
-    page.getByRole("heading", { name: "外发之前，先把边界说清楚。" }),
+    page.getByRole("heading", { level: 1, name: "设置", exact: true }),
   ).toBeVisible();
   await expect
     .poll(() =>
@@ -187,15 +188,15 @@ test("completes the guarded diagnostic preview and preserves corrections", async
   await page.goto("/diagnostic");
 
   await expect(
-    page.getByRole("heading", { name: "先看清起点，再安排路径。" }),
+    page.getByRole("heading", { level: 1, name: "算法基础诊断", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("switch", { name: "允许外部 AI" })).toHaveAttribute(
     "aria-checked",
     "false",
   );
-  await page.getByRole("button", { name: "开始本地诊断预览" }).click();
+  await page.getByRole("button", { name: "开始测评" }).click();
 
-  await expect(page.getByText("草稿预览 · 不外发")).toBeVisible();
+  await expect(page.getByText("回答不会发送给 AI")).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath("diagnostic-preview.png"),
     fullPage: true,
@@ -218,87 +219,84 @@ test("completes the guarded diagnostic preview and preserves corrections", async
   await expect(
     page.getByRole("heading", { name: /对函数增长、对数、逻辑命题和简单求和/ }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "提前结束本次对话" }).click();
-  await expect(page.getByRole("heading", { name: "记录已锁定" })).toBeVisible();
-  await expect(page.getByText(/草稿预览不会生成正式计划/)).toBeVisible();
+  await page.getByRole("button", { name: "提前结束测评" }).click();
+  await expect(page.getByRole("heading", { name: "回答已保存" })).toBeVisible();
+  await expect(page.getByText(/下一步可以根据回答制定学习计划/)).toBeVisible();
 
-  await page.getByRole("link", { name: "进入学习面板" }).click();
+  await page.getByRole("link", { name: "进入我的学习" }).click();
   await expect(
-    page.getByRole("heading", { name: "一次只推进一个明确任务。" }),
+    page.getByRole("heading", { level: 1, name: "我的学习", exact: true }),
   ).toBeVisible();
   const generateButton = page.getByRole("button", {
-    name: "生成本地规划预览",
+    name: "生成学习计划",
   });
-  const planningTitle = page.getByRole("heading", {
-    name: "算法共同主干入口规划预览",
-  });
+  const planningTitle = page.getByText(/调整学习计划 ·/);
   await expect(generateButton.or(planningTitle)).toBeVisible();
   if (await generateButton.isVisible()) {
     await generateButton.click();
   }
   await expect(planningTitle).toBeVisible();
-  await expect(page.getByText("当前限制")).toBeVisible();
+  await page.getByText("学习要求与参考资料").first().click();
   await expect(page.getByRole("link", { name: /MIT OpenCourseWare/ }).first()).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath("learning-plan-preview.png"),
     fullPage: true,
   });
-  await page.getByRole("button", { name: "否决这份预览" }).click();
+  await page.getByRole("button", { name: "放弃计划" }).click();
   await expect(generateButton).toBeVisible();
   await generateButton.click();
   await expect(planningTitle).toBeVisible();
-  await page.getByRole("button", { name: "保存这份预览" }).click();
-  await expect(page.getByText("预览已保存")).toBeVisible();
+  await page.getByRole("button", { name: "保存计划" }).click();
+  await expect(page.locator(".plan-toast")).toContainText("学习计划已保存");
+  await expect(page.locator(".plan-toast")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "站内通知" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "消息已统一到收件箱" })).toHaveCount(0);
 
   await page.goto("/inbox");
-  await expect(page.getByRole("heading", { name: "真实站内通知" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "规划预览已生成" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "通知", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "学习计划已生成" }).first()).toBeVisible();
   const markReadButton = page.getByRole("button", { name: "标记已读" }).first();
   await expect(markReadButton).toBeVisible();
   await markReadButton.click();
   await expect(page.getByText("已读", { exact: true }).first()).toBeVisible();
   await expect(
-    page.locator(".nav-item__state").filter({ hasText: /无未读|\d+ 未读/ }),
-  ).toHaveAttribute("aria-label", /收件箱未读状态：(无未读|\d+ 未读)/);
+    page.locator(".nav-item__state").filter({ hasText: /全部已读|\d+ 未读/ }),
+  ).toHaveAttribute("aria-label", /通知：(全部已读|\d+ 未读)/);
   await page.goto("/learning");
 
   await expect(
-    page.getByRole("heading", { name: "选择一份已保存规划" }),
+    page.getByRole("heading", { name: "选择学习计划" }),
   ).toBeVisible();
-  const createRunButton = page.getByRole("button", { name: "创建学习执行锁" });
+  const createRunButton = page.getByRole("button", { name: "开始学习计划" });
   await expect(createRunButton).toBeDisabled();
   await page
-    .getByLabel(/我确认本次执行会把代码发送到本机 Docker 隔离 Runner/)
+    .getByLabel(/我同意在本机的隔离环境中运行练习代码/)
     .check();
   await expect(createRunButton).toBeEnabled();
   await createRunButton.click();
-  await expect(page.getByText(/Runner：/)).toBeVisible();
-  await expect(page.getByText("外部 AI：关闭")).toBeVisible();
+  await expect(page.locator(".lesson-content video")).toBeVisible();
+  await page.getByText("调整今天的学习时间").click();
   await page.getByRole("button", { name: "生成今日任务" }).click();
-  await expect(page.getByRole("heading", { name: "编程表达补救" })).toBeVisible();
-  await page.getByLabel("我已完成来源支持的复习").check();
-  await page.getByRole("button", { name: "提交并继续" }).click();
+  await expect(page.getByRole("heading", { name: "循环怎样把数字加起来？" })).toBeVisible();
+  await page.getByRole("button", { name: "我已学完，继续" }).click();
 
-  await expect(page.getByRole("heading", { name: "双语言数组遍历" })).toBeVisible();
-  await page.getByLabel("我已完成阅读").check();
-  await page.getByRole("button", { name: "提交并继续" }).click();
+  await expect(page.getByRole("heading", { name: "用 C++ 和 Python 逐个读取数组" })).toBeVisible();
+  await page.getByRole("button", { name: "我已学完，继续" }).click();
 
   await expect(page.getByRole("heading", { name: "边界处理检查" })).toBeVisible();
   await page.getByLabel("选择处理方式").selectOption("always-read-first");
   await page.getByRole("button", { name: "提交并继续" }).click();
-  await expect(page.getByRole("button", { name: "提交追加修正" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "提交修改" })).toBeVisible();
   await page.getByLabel("选择处理方式").selectOption("check-empty-first");
-  await page.getByRole("button", { name: "提交追加修正" }).click();
+  await page.getByRole("button", { name: "提交修改" }).click();
 
-  await expect(page.getByRole("heading", { name: "输入规模与增长率" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "打开六维证据中心" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "怎样估算程序要做多少工作？" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "查看学习记录" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "六维证据，不是掌握百分比" })).toHaveCount(0);
-  await page.getByRole("link", { name: "打开六维证据中心" }).click();
-  await expect(page.getByRole("heading", { name: "六维能力证据" })).toBeVisible();
+  await page.getByRole("link", { name: "查看学习记录" }).click();
+  await expect(page.getByRole("heading", { name: "六项能力记录" })).toBeVisible();
   await expect(
-    page.getByLabel("证据适用范围").getByText("最新学习执行", { exact: true }),
+    page.getByLabel("证据适用范围").getByText("最近一次学习", { exact: true }),
   ).toBeVisible();
   const latestRunResponse = await page.request.get(
     `${apiBaseUrl}/learning-run-latest?skill_id=algorithm&skill_version=0.2.2`,
@@ -325,11 +323,11 @@ test("completes the guarded diagnostic preview and preserves corrections", async
     correction: "纠错能力",
   };
   const levelTitles: Record<string, string> = {
-    none: "尚无证据",
-    limited: "有限证据",
-    supported: "确定性支持",
-    verified: "Runner 范围验证",
-    retained: "延迟保持证据",
+    none: "暂无记录",
+    limited: "有初步记录",
+    supported: "通过基础检查",
+    verified: "代码测试通过",
+    retained: "复习测试通过",
   };
   for (const dimension of evidenceSnapshot.dimensions) {
     const card = page
@@ -339,12 +337,12 @@ test("completes the guarded diagnostic preview and preserves corrections", async
     await expect(card).toContainText(`${dimension.evidence_count} 条`);
   }
   await expect(page.getByRole("heading", { name: "当前不能证明什么" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "范围化能力档案" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "能力详情" })).toBeVisible();
   await expect(page.getByRole("button", { name: "导出 JSON" })).toBeVisible();
   await expect(page.getByRole("button", { name: "导出 CSV" })).toBeVisible();
   await expect(page.getByRole("button", { name: "本地打印" })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "复习候选只做隔离影子评估" }),
+    page.getByRole("heading", { name: "复习方案试算" }),
   ).toBeVisible();
   await expect(page.getByText("样本不足，不形成比较结论")).toBeVisible();
   const profileResponse = await page.request.get(
@@ -365,12 +363,13 @@ test("completes the guarded diagnostic preview and preserves corrections", async
     fullPage: true,
   });
   await page.goto("/learning");
-  await page.getByRole("button", { name: "明确结束本次学习执行" }).click();
-  await expect(page.getByText(/本次执行已明确结束且不可恢复/)).toBeVisible();
+  await page.getByText("结束学习", { exact: true }).click();
+  await page.getByRole("button", { name: "结束本次学习" }).click();
+  await expect(page.getByText(/本次学习已结束，无法恢复/)).toBeVisible();
 
   await page.goto("/readiness");
   await expect(
-    page.getByRole("heading", { name: "先选择目标，再决定比较是否适用。" }),
+    page.getByRole("heading", { name: "选择学习目标" }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "保存目标" })).toBeEnabled();
   await page.getByLabel("当前目标").selectOption("exam");
@@ -382,9 +381,9 @@ test("completes the guarded diagnostic preview and preserves corrections", async
   await page.getByRole("button", { name: "生成准备度评估" }).click();
   await expect(page.getByRole("heading", { name: "本次不适用变现比较" })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "生成三路径合成比较" }),
+    page.getByRole("button", { name: "用模拟数据比较三种方向" }),
   ).toHaveCount(0);
-  await expect(page.getByText(/5B 的真实市场研究已独立接入/)).toBeVisible();
+  await expect(page.getByText(/这里使用模拟数据/)).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath("readiness-exam-goal.png"),
     fullPage: true,
@@ -397,20 +396,20 @@ test("completes the guarded diagnostic preview and preserves corrections", async
   await page.goto("/experiments");
   await expect(
     page.getByRole("heading", {
-      name: "把求职假设变成可停止、可复盘的本地实验。",
+      name: "制定求职计划",
     }),
   ).toBeVisible();
   await expect(page.getByText("就业准备", { exact: true })).toBeVisible();
   await expect(
-    page.getByText(/没有可关联记录；真实动作会保持阻断/),
+    page.getByText(/缺少相关记录，暂时无法记录求职行动/),
   ).toBeVisible();
-  await page.getByRole("button", { name: "保存草稿并评估门禁" }).click();
+  await page.getByRole("button", { name: "保存草稿并检查条件" }).click();
   await expect(page.getByText("仅可保存草稿")).toBeVisible();
   await expect(page.getByText(/操作能力尚未达到对应范围的 verified/)).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "记录已在产品外完成的求职动作" }),
+    page.getByRole("heading", { name: "记录投递或面试" }),
   ).toHaveCount(0);
-  await expect(page.getByText("不自动执行外部动作")).toBeVisible();
+  await expect(page.getByText("仅记录，不代投")).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath("employment-experiment-draft.png"),
     fullPage: true,
@@ -425,7 +424,7 @@ test("completes the guarded diagnostic preview and preserves corrections", async
   await page.goto("/market-research");
   await expect(
     page.getByRole("heading", {
-      name: "先核验来源与费用，再让 AI 做有限综合。",
+      level: 1, name: "市场研究", exact: true,
     }),
   ).toBeVisible();
   await expect(page.getByText("¥0.0000 / ¥5.0000")).toBeVisible();
@@ -439,7 +438,7 @@ test("completes the guarded diagnostic preview and preserves corrections", async
     page.getByText(/algorithm@0\.2\.2 · algorithm-entry-mastery-scope/),
   ).toBeVisible();
   await expect(
-    page.getByText(/employment 证据能力：当前来源体系不支持判断/),
+    page.getByText(/就业：资料不足，暂时无法判断/),
   ).toBeVisible();
   await expect(page.getByText("查看历史研究与审计事件")).toBeVisible();
   await expect(

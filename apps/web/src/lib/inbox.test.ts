@@ -4,6 +4,7 @@ import type { NotificationResponse } from "@/generated/api-schema";
 
 import {
   classifyNotification,
+  testEmailFeedback,
   notificationHref,
   notificationScope,
   unreadNotificationCount,
@@ -53,11 +54,20 @@ describe("inbox classification", () => {
     );
   });
 
+  it("only confirms delivery to the mail server for sent messages", () => {
+    expect(testEmailFeedback("sent").tone).toBe("success");
+    expect(testEmailFeedback("queued").tone).toBe("info");
+    expect(testEmailFeedback("failed").tone).toBe("error");
+    expect(testEmailFeedback("cancelled").tone).toBe("warning");
+    expect(testEmailFeedback(null).tone).toBe("warning");
+    expect(notificationHref(notification({ category: "email_test", related_type: null }))).toBe("/settings#email");
+  });
+
   it("counts real unread records and exposes only known destinations", () => {
     const unread = notification();
     const read = notification({ id: "notification-2", read_at: "2026-08-12T09:00:00Z" });
     expect(unreadNotificationCount([unread, read])).toBe(1);
-    expect(notificationScope(unread)).toBe("学习规划");
+    expect(notificationScope(unread)).toBe("学习计划");
     expect(notificationHref(unread)).toBe("/learning");
     expect(notificationHref(notification({ category: "security", related_type: null }))).toBeNull();
   });

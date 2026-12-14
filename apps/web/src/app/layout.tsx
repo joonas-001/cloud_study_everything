@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
 
 import "./globals.css";
+import "./today.css";
+import "./workspace.css";
 
 export const metadata: Metadata = {
   title: {

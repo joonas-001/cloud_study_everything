@@ -47,11 +47,11 @@ function endReasonLabel(reason: string | null): string {
     case "diagnostic_question_limit":
       return "达到诊断题量上限";
     case "diagnostic_complete":
-      return "受管诊断状态已完整分类";
+      return "已了解你的基础情况";
     case "user_ended":
       return "由你主动结束";
     default:
-      return reason ?? "系统按受管规则结束";
+      return reason ?? "测评已结束";
   }
 }
 
@@ -188,7 +188,7 @@ export function DiagnosticInterview() {
     return (
       <section className="panel loading-panel" role="status" aria-live="polite" aria-busy="true">
         <span className="loading-dot" aria-hidden="true" />
-        正在连接本地学习引擎……
+        正在加载题目…
       </section>
     );
   }
@@ -196,21 +196,14 @@ export function DiagnosticInterview() {
   return (
     <div className="diagnostic-layout">
       <aside className="control-rail" aria-label="诊断配置">
-        <div className="eyebrow">算法 · {session?.skill_version ?? SKILL_VERSION}</div>
-        <h2>诊断预览</h2>
+        <div className="eyebrow">算法</div>
+        <h2>基础测评</h2>
         <p className="muted">
-          当前技能包仍为草稿。结构化信号只用于安排补救活动，不会直接生成掌握结论。
+          先了解你的基础，已经熟悉的内容可以少学一点。
         </p>
 
         <dl className="facts">
-          <div>
-            <dt>运行方式</dt>
-            <dd>本地确定性</dd>
-          </div>
-          <div>
-            <dt>模型锁定</dt>
-            <dd>diagnostic-v1</dd>
-          </div>
+
           <div>
             <dt>超时规则</dt>
             <dd>{privacy?.inactivity_timeout_minutes ?? 120} 分钟无操作</dd>
@@ -223,10 +216,7 @@ export function DiagnosticInterview() {
                   {session.limits.question_max} 题 / {session.limits.minutes_max} 分钟
                 </dd>
               </div>
-              <div>
-                <dt>证据上限</dt>
-                <dd>仅限诊断路径信号</dd>
-              </div>
+
             </>
           ) : null}
         </dl>
@@ -234,7 +224,7 @@ export function DiagnosticInterview() {
         <div className="privacy-setting">
           <div>
             <strong>允许外部 AI</strong>
-            <p>全局第一层开关，默认关闭。此预览即使开启也不会发送数据。</p>
+            <p>此开关影响其他功能。本次测评不会把回答发给 AI。</p>
           </div>
           <button
             className="switch"
@@ -272,14 +262,14 @@ export function DiagnosticInterview() {
               disabled={busy}
               onClick={startSession}
             >
-              开始本地诊断预览
+              开始测评
             </button>
           </div>
         ) : (
           <>
             <header className="session-header">
               <div>
-                <span className="preview-badge">草稿预览 · 不外发</span>
+                <span className="preview-badge">回答不会发送给 AI</span>
                 <h2>
                   {session.status === "active" ? "基础诊断" : "本次诊断已结束"}
                 </h2>
@@ -291,9 +281,9 @@ export function DiagnosticInterview() {
 
             {session.diagnostic_mode === "deterministic_adaptive" &&
             session.decision ? (
-              <section className="panel" aria-label="自适应诊断决定">
-                <span className="eyebrow">确定性自适应 · 可重放</span>
-                <h3>本次选题依据</h3>
+              <details className="lesson-fold"><summary>为什么问这些问题？</summary>
+
+
                 <p>{session.decision.explanation}</p>
                 <dl className="facts">
                   <div>
@@ -317,7 +307,7 @@ export function DiagnosticInterview() {
                     </dd>
                   </div>
                   <div>
-                    <dt>需补救 / 尚不确定</dt>
+                    <dt>需要复习 / 暂不确定</dt>
                     <dd>
                       {
                         session.capability_states.filter(
@@ -334,9 +324,9 @@ export function DiagnosticInterview() {
                   </div>
                 </dl>
                 <p className="muted">
-                  这些状态只服务当前路径决策，不是 supported、verified、retained 或整体掌握。
+                  结果仅用于安排后续学习。
                 </p>
-              </section>
+              </details>
             ) : null}
 
             {session.status === "active" && session.current_question ? (
@@ -356,7 +346,7 @@ export function DiagnosticInterview() {
                 <h3>{session.current_question.prompt}</h3>
                 {session.current_question.response_type === "code_text" ? (
                   <p className="code-warning">
-                    粘贴的代码只会作为不可信文本保存；系统不会执行它。
+                    代码只保存为文字，不会运行。
                   </p>
                 ) : null}
                 <label className="answer-label" htmlFor="diagnostic-answer">
@@ -422,9 +412,9 @@ export function DiagnosticInterview() {
             {session.status === "active" && session.ready_to_end ? (
               <div className="completion-card">
                 <span className="step-mark">✓</span>
-                <h3>预览问题已完成</h3>
+                <h3>已经答完了</h3>
                 <p>
-                  你可以先检查并修正回答，再结束本次预览。结束后记录将保持只读。
+                  结束前可以修改答案。结束后只能查看。
                 </p>
                 <button
                   className="primary-button"
@@ -432,7 +422,7 @@ export function DiagnosticInterview() {
                   disabled={busy}
                   onClick={endSession}
                 >
-                  结束诊断预览
+                  结束基础测评
                 </button>
               </div>
             ) : null}
@@ -440,13 +430,13 @@ export function DiagnosticInterview() {
             {session.status !== "active" ? (
               <div className="completion-card">
                 <span className="step-mark">✓</span>
-                <h3>记录已锁定</h3>
+                <h3>回答已保存</h3>
                 <p>
                   结束原因：{endReasonLabel(session.end_reason)}
-                  。草稿预览不会生成正式计划。
+                  。下一步可以根据回答制定学习计划。
                 </p>
                 <a className="primary-button" href="/learning">
-                  进入学习面板
+                  进入我的学习
                 </a>
               </div>
             ) : null}
@@ -455,16 +445,16 @@ export function DiagnosticInterview() {
               <section className="answer-history" aria-label="已记录回答">
                 <h3>回答记录</h3>
                 <ol>
-                  {session.answers.map((item) => (
+                  {session.answers.map((item, index) => (
                     <li
                       className={item.on_current_path ? "" : "off-path"}
                       key={item.id}
                     >
                       <div>
-                        <span>{item.question_id}</span>
+                        <span>第 {index + 1} 条回答</span>
                         <p>{responseLabel(item)}</p>
                         {!item.on_current_path ? (
-                          <small>路径已因修正而改变，此回答仅保留作审计。</small>
+                          <small>修改答案后，这条回答已不再影响选题。</small>
                         ) : null}
                       </div>
                       {session.status === "active" ? (
@@ -568,7 +558,7 @@ export function DiagnosticInterview() {
                 disabled={busy}
                 onClick={endSession}
               >
-                提前结束本次对话
+                提前结束测评
               </button>
             ) : null}
           </>
