@@ -1,7 +1,8 @@
 "use client";
 
+import { InboxRefreshContext } from "./inbox-refresh";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import type { NotificationResponse } from "@/generated/api-schema";
 import { PageHeader } from "@/components/page-header";
@@ -26,7 +27,14 @@ export function InboxCenter() {
   const [failedAction, setFailedAction] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const registerRefresh = useContext(InboxRefreshContext);
+  const refreshLock = useRef(false);
+  const [spinning, setSpinning] = useState(false);
   const load = useCallback(async () => {
+    if (refreshLock.current) return;
+    refreshLock.current = true;
+    setSpinning(true);
+    const animation = new Promise<void>(resolve => window.setTimeout(resolve, 1200));
     setLoading(true);
     setFailedAction(false);
     setError(null);
@@ -39,8 +47,16 @@ export function InboxCenter() {
       setError(messageForError(reason));
     } finally {
       setLoading(false);
+      await animation;
+      refreshLock.current = false;
+      setSpinning(false);
     }
   }, []);
+
+  useEffect(() => {
+    registerRefresh({ disabled: loading || spinning || busyId !== null, spinning, refresh: load });
+    return () => registerRefresh(null);
+  }, [registerRefresh, loading, spinning, busyId, load]);
 
   useEffect(() => {
     let active = true;
@@ -110,14 +126,9 @@ export function InboxCenter() {
         title="通知"
         description={!loading && notifications.length ? (unreadCount ? `${unreadCount} 条未读` : "全部已读") : undefined}
         actions={
-          <>
-            <button className="primary-button" type="button" disabled={loading} onClick={() => void load()}>
-              {loading ? "刷新中…" : "刷新"}
-            </button>
-            <Link className="secondary-link" href="/settings#email">
-              邮件设置
-            </Link>
-          </>
+          <Link className="secondary-link" href="/settings#email">
+            邮件设置
+          </Link>
         }
       />
 
@@ -128,7 +139,7 @@ export function InboxCenter() {
       ) : null}
 
       <section className="m7-hub-section" aria-label="通知列表" aria-busy={loading}>
-        {loading ? (
+        {loading && !notifications.length ? (
         <div className="panel loading-panel" role="status" aria-live="polite" aria-busy="true">
             <span className="loading-dot" aria-hidden="true" />
             正在加载通知…

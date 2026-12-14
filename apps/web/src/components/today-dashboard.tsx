@@ -1,5 +1,6 @@
 "use client";
 
+import { StudyShortcuts } from "./study-shortcuts";
 import { lessonTitle } from "./lesson";
 
 import { currentTask, demoFor } from "@/lib/study-demo";
@@ -11,7 +12,6 @@ import type {
   DiagnosticSessionResponse,
   LearningActivityResponse,
   LearningRunResponse,
-  NotificationResponse,
   PlanningProposalResponse,
   SourceChangeCandidateResponse,
 } from "@/generated/api-schema";
@@ -20,12 +20,10 @@ import {
   getLatestDiagnosticSession,
   getLatestLearningRun,
   getLatestPlanningProposal,
-  getNotifications,
   getSourceChangeCandidates,
   messageForError,
 } from "@/lib/api";
 import { learningQuotes } from "@/lib/learning-quotes";
-import { unreadNotificationCount } from "@/lib/inbox";
 
 const SKILL_ID = "algorithm";
 const SKILL_VERSION = "0.2.2";
@@ -34,7 +32,6 @@ type TodayData = {
   diagnostic: DiagnosticSessionResponse | null;
   proposal: PlanningProposalResponse | null;
   run: LearningRunResponse | null;
-  notifications: Array<NotificationResponse>;
   candidates: Array<SourceChangeCandidateResponse>;
 };
 
@@ -209,20 +206,6 @@ function changeDetail(dialog: HTMLDialogElement, open: boolean) {
   } else update();
 }
 
-function BadgeLink({ count, label, href, path }: {
-  count: number; label: string; href: string; path: string;
-}) {
-  return (
-    <Link className="badge-link" href={href} aria-label={label + "，" + count + " 项"} title={label}>
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d={path} />
-      </svg>
-      {count > 0 && <b>{count > 99 ? "99+" : count}</b>}
-    </Link>
-  );
-}
-
 export function TodayDashboard() {
   const [data, setData] = useState<TodayData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -236,16 +219,14 @@ export function TodayDashboard() {
       getLatestPlanningProposal(SKILL_ID, SKILL_VERSION, controller.signal),
       getActiveLearningRun(SKILL_ID, SKILL_VERSION, controller.signal),
       getLatestLearningRun(SKILL_ID, SKILL_VERSION, controller.signal),
-      getNotifications(controller.signal),
       getSourceChangeCandidates(SKILL_ID, SKILL_VERSION, controller.signal),
     ])
-      .then(([diagnostic, proposal, activeRun, latestRun, notifications, candidates]) => {
+      .then(([diagnostic, proposal, activeRun, latestRun, candidates]) => {
         if (active) {
           setData({
             diagnostic,
             proposal,
             run: activeRun ?? latestRun,
-            notifications,
             candidates,
           });
         }
@@ -304,14 +285,7 @@ export function TodayDashboard() {
               )}
             </div>
           </div>
-          {data && (
-            <div className="study-shortcuts">
-              <BadgeLink label="复习" count={summary.dueCount} href="/learning"
-                path="M3 10a9 9 0 1 1 1 7M3 4v6h6m3-3v5l3 2" />
-              <BadgeLink label="通知" count={unreadNotificationCount(data.notifications)} href="/inbox"
-                path="M5 17H3l2-4v-3a7 7 0 0 1 14 0v3l2 4H5m5 3q2 3 4 0" />
-            </div>
-          )}
+          <StudyShortcuts />
         </div>
       </div>
       <dialog ref={dialog} className="study-detail" aria-labelledby="task-title"
@@ -326,7 +300,6 @@ export function TodayDashboard() {
           <>
             <h3>完成标准</h3>
             <p>{completionRuleLabels[task.activity.completion_rule]}</p>
-
           </>
         )}
         {summary.blockers.length > 0 && (
@@ -416,7 +389,6 @@ function buildTodaySummary(data: TodayData | null) {
 
   return {
     task,
-    dueCount: dueReviews.length,
     blockers,
   };
 }

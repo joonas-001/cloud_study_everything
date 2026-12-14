@@ -16,11 +16,6 @@ export default function MorePage() {
           <strong>学习目标</strong>
           <small>设定目标，查看差距或记录求职进展。</small>
         </Link>
-        <Link href="/settings">
-          <span>02</span>
-          <strong>设置</strong>
-          <small>管理邮件提醒、AI 服务和隐私。</small>
-        </Link>
       </section>
     </main>
   );

@@ -10,7 +10,7 @@ test("keeps the milestone 7C shell and real inbox state navigable", async ({ pag
   await expect(skipLink).toHaveCSS("opacity", "0");
   await expect(skipLink).toHaveCSS("clip-path", "inset(50%)");
   await expect(page.locator(".study-card")).toBeVisible();
-  await expect(page.getByRole("link", { name: /^复习，\d+ 项$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "复习进度" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("m7c-today-home.png"), fullPage: true });
   await page.keyboard.press("Tab");
   await expect(skipLink).toBeFocused();
@@ -260,10 +260,13 @@ test("completes the guarded diagnostic preview and preserves corrections", async
   await expect(markReadButton).toBeVisible();
   await markReadButton.click();
   await expect(page.getByText("已读", { exact: true }).first()).toBeVisible();
-  await expect(
-    page.locator(".nav-item__state").filter({ hasText: /全部已读|\d+ 未读/ }),
-  ).toHaveAttribute("aria-label", /通知：(全部已读|\d+ 未读)/);
+  await expect(page.locator(".home-notifications a")).toHaveCount(0);
+  await expect(page.locator(".home-notifications").getByRole("button", { name: "刷新通知" })).toBeVisible();
   await page.goto("/learning");
+  await expect(page.getByRole("button", { name: "刷新通知" })).toHaveCount(0);
+  await expect(
+    page.locator(".home-notifications a:visible"),
+  ).toHaveAttribute("aria-label", /通知，(全部已读|\d+ 条未读)/);
 
   await expect(
     page.getByRole("heading", { name: "选择学习计划" }),

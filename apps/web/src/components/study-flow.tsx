@@ -166,7 +166,7 @@ export function StudyFlow() {
       if (!motion.matches || event.pointerType !== "mouse") return;
       const time = performance.now();
       const background = event.target instanceof Element &&
-        !event.target.closest(".study-frame, .study-shortcuts, nav, aside, dialog");
+        !event.target.closest(".study-frame, .study-shortcuts, .mobile-home-actions, nav, aside, dialog");
       if (frame && points.length && time - points[points.length - 1].time < 7) points.pop();
       pointer = { x: event.clientX, y: event.clientY, time, background };
       points.push(pointer);
