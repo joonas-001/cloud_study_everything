@@ -122,7 +122,7 @@ test("applies the milestone 7E accessibility baseline", async ({ page }) => {
     const styles = getComputedStyle(document.documentElement);
     const parse = (value: string) => {
       const digits = value.trim().replace("#", "");
-      const hex = digits.length === 3 ? digits.replace(/./g, "const hex = value.trim().replace("#", "");const hex = value.trim().replace("#", "");") : digits;
+      const hex = digits.length === 3 ? digits.replace(/./g, (digit) => digit + digit) : digits;
       return [0, 2, 4].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16));
     };
     const luminance = (value: string) => {
