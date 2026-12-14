@@ -61,16 +61,24 @@ def check_readme_layout(root: Path) -> list[str]:
     readmes = (
         (
             english,
-            "#云奕学",
+            chinese,
             [
-                "What’s available",
-                "Quick start",
-                "Repository layout",
-                "License",
-                "云奕学",
+                '✨ What’s available <a name="whats-available"></a>',
+                '🚀 Quick start <a name="quick-start"></a>',
+                '🗂️ Repository layout <a name="repository-layout"></a>',
+                '⚖️ License <a name="license"></a>',
             ],
         ),
-        (chinese, english, ["当前可用", "快速开始", "仓库结构", "许可证"]),
+        (
+            chinese,
+            english,
+            [
+                '✨ 当前可用 <a name="当前可用"></a>',
+                '🚀 快速开始 <a name="快速开始"></a>',
+                '🗂️ 仓库结构 <a name="仓库结构"></a>',
+                '⚖️ 许可证 <a name="许可证"></a>',
+            ],
+        ),
     )
     errors: list[str] = []
     for filename, other_language, expected_sections in readmes:
@@ -105,22 +113,10 @@ def check_readme_layout(root: Path) -> list[str]:
                 f"{filename}: expected sections in order: {', '.join(expected_sections)}"
             )
     english_path = root / english
-    chinese_path = root / chinese
-    if english_path.is_file() and chinese_path.is_file():
+    if english_path.is_file():
         english_text = english_path.read_text(encoding="utf-8")
-        if not english_text.startswith("# Yunyixue\n"):
-            errors.append(f"{english}: expected '# Yunyixue' for the #yunyixue link")
-        _, marker, inline_chinese = english_text.partition("\n## 云奕学\n\n")
-        standalone_body = chinese_path.read_text(encoding="utf-8").split("\n", 3)
-        expected_header = "[English](#yunyixue) · **简体中文**"
-        if not marker or inline_chinese.split("\n", 1)[0] != expected_header:
-            errors.append(f"{english}: missing Chinese section or in-page English link")
-        if len(standalone_body) == 4:
-            expected_body = re.sub(r"(?m)^## ", "### ", standalone_body[3])
-            if inline_chinese != f"{expected_header}\n{expected_body}":
-                errors.append(f"{english}: Chinese section must match {chinese}")
-        else:
-            errors.append(f"{chinese}: missing standalone Chinese body")
+        if not english_text.startswith('# ☁️ Yuni <a name="yunyixue"></a>\n'):
+            errors.append(f"{english}: missing Yuni title or legacy #yunyixue anchor")
     return errors
 
 
@@ -132,7 +128,7 @@ def check_markdown(root: Path) -> None:
     ):
         for filename, counterpart, home in (
             (english, chinese, "README.md"),
-            (chinese, english, "README.md#云奕学"),
+            (chinese, english, "README.zh-CN.md"),
         ):
             path = root / filename
             if not path.is_file():
