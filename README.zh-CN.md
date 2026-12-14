@@ -1,6 +1,6 @@
 # ☁️ 云奕学
 
-[English](README.md) · **简体中文** · [仓库首页中文区](README.md#云奕学)
+[English](README.md) · **简体中文**
 
 <p align="center"><img src="docs/assets/yuni.svg" width="332" alt="云奕学 · Yuni" /></p>
 
