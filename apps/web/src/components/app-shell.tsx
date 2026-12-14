@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -108,7 +109,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
       <aside className="desktop-sidebar" aria-label="应用导航">
         <div className="sidebar-heading">
           <Link className="app-wordmark" href="/" aria-label="云奕学今日">
-            <span>云奕学</span>
+            <Image src="/yunyixue.svg" alt="" width={56} height={44} unoptimized style={{ display: "block" }} />
           </Link>
           <button type="button" className="sidebar-toggle" aria-expanded={!compact}
             aria-controls="desktop-links" aria-label={compact ? "展开侧栏" : "收起侧栏"}
@@ -140,7 +141,9 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
 
       <div className="app-content">
         <div className="mobile-context-bar" data-home={pathname === "/"}>
-          <Link href="/">云奕学</Link>
+          <Link href="/" aria-label="云奕学首页">
+            <Image src="/yunyixue.svg" alt="" width={42} height={33} unoptimized style={{ display: "block" }} />
+          </Link>
           <span aria-label={`当前一级区域：${activeLabel}`}>{activeLabel}</span>
         </div>
         {children}

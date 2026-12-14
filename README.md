@@ -1,5 +1,7 @@
 # Yunyixue
 
+<p align="center"><img src="apps/web/public/yunyixue.svg" width="112" alt="云奕学 · Yunyixue" /></p>
+
 **English** · [简体中文](#云奕学)
 
 Yunyixue is a local-first AI learning platform, currently for its owner’s personal use. Its first skill pack covers algorithms.
@@ -7,6 +9,10 @@ Yunyixue is a local-first AI learning platform, currently for its owner’s pers
 Start with a programming and math diagnostic, then follow a plan for learning, practice, and review. Yunyixue records attempts, corrections, and follow-up assessments so you can see which skills you’ve demonstrated. Coding exercises focus on C++ and also support Python.
 
 [Local development](docs/contributing/local-development.en.md) · [Documentation](docs/README.en.md) · [Project status](docs/project-status.en.md) · [Report an issue](docs/contributing/reporting-issues.en.md) · [Security policy](SECURITY.md) · [License](LICENSE.md)
+
+![Homepage preview with sample data · 新版首页预览](docs/assets/homepage.png)
+
+*Homepage preview with sample data · 新版首页预览，使用示例数据*
 
 ## What’s available
 
