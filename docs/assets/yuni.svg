@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="332" height="100" viewBox="0 0 332 100" role="img" aria-labelledby="title">
+  <title id="title">Yuni · 云奕学</title>
+  <g transform="translate(2 6) scale(1.14)">
+    <path fill="#4059DF" d="M6 47C-2 34 5 20 19 19C26-1 55-3 64 18C47 15 34 24 29 36C41 24 57 23 70 24C78 25 86 23 94 18C91 32 82 41 67 44C59 46 52 50 48 56C40 44 28 39 15 39C15 44 18 48 23 51C16 51 10 50 6 47Z"/>
+    <path fill="#284AA0" d="M4 50C17 58 34 49 48 64C60 50 72 55 90 42C86 57 77 61 65 64C57 66 52 69 48 74C36 60 13 70 4 50Z"/>
+    <circle cx="76" cy="11" r="8" fill="#E55753"/>
+  </g>
+  <g fill="#4C64E9" transform="translate(10) skewX(-10)">
+    <path d="M116 17Q130 9 138 23L151 46L170 20Q176 12 193 16L160 60V70Q160 85 141 86V60Z"/>
+    <path d="M184 35H201V64Q201 73 209 73Q220 73 220 58V35H237V84H221V78Q215 86 203 86Q184 86 184 66Z"/>
+    <path d="M246 84V35H262V41Q269 33 280 33Q299 33 299 54V84H282V56Q282 46 274 46Q263 46 263 60V84Z"/>
+    <path d="M308 35H325V72Q325 85 308 85Z"/>
+    <circle cx="316.5" cy="18" r="9.5" fill="#E55753"/>
+  </g>
+</svg>

@@ -1,8 +1,8 @@
-# 云奕学
+# ☁️ 云奕学
 
 [English](README.md) · **简体中文** · [仓库首页中文区](README.md#云奕学)
 
-<p align="center"><img src="apps/web/public/yunyixue.svg" width="106" alt="云奕学 · Yunyixue" /></p>
+<p align="center"><img src="docs/assets/yuni.svg" width="332" alt="云奕学 · Yuni" /></p>
 
 <h2 align="center">让学习不再枯燥</h2>
 
@@ -23,7 +23,7 @@
 
 从编程与数学基础诊断开始，按计划学习、练习和复习。系统保存练习结果、纠错记录和复测证据，按具体能力展示进展。算法练习以 C++ 为主，也支持 Python。
 
-## 当前可用
+## ✨ 当前可用 <a name="当前可用"></a>
 
 - **🧭 诊断与学习**：完成本地诊断，保存学习计划，跟进任务、纠错和复习。
 - **💻 代码练习**：通过配置好的隔离 Runner 运行 C++ 和 Python 练习。测试通过和延迟复测分别提供对应任务范围的证据。
@@ -31,7 +31,7 @@
 
 默认学习入口为 `algorithm@0.2.2`。`0.3.0` 已完成技术验收，入口仍关闭。当前部署面向单用户私有使用。[查看里程碑状态](docs/project-status.md)
 
-## 快速开始
+## 🚀 快速开始 <a name="快速开始"></a>
 
 开发环境需要 Node.js 24 LTS、pnpm 11、Python 3.14.3 和 uv 0.11.x。在仓库根目录安装锁定依赖：
 
@@ -44,7 +44,7 @@ uv sync --project apps/api --locked
 
 Windows 开发服务管理、API 地址和验证命令见 [本地开发指南](docs/contributing/local-development.md)。
 
-## 仓库结构
+## 🗂️ 仓库结构 <a name="仓库结构"></a>
 
 | 目录 | 内容 |
 | --- | --- |
@@ -57,6 +57,6 @@ Windows 开发服务管理、API 地址和验证命令见 [本地开发指南](d
 
 开发前请阅读 [项目约束](AGENTS.md) 和 [待办](TODO.md)。安全问题通过 [私密报告流程](SECURITY.zh-CN.md) 提交。
 
-## 许可证
+## ⚖️ 许可证 <a name="许可证"></a>
 
 项目代码与文档采用 [PolyForm Noncommercial License 1.0.0 中文译文](LICENSE.zh-CN.md)。商业使用云奕学软件须另获版权所有者许可。第三方内容遵循各自许可。用户可利用所学技能和自己创作的成果就业、接单或创业。

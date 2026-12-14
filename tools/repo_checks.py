@@ -63,14 +63,23 @@ def check_readme_layout(root: Path) -> list[str]:
             english,
             "#云奕学",
             [
-                "What’s available",
-                "Quick start",
-                "Repository layout",
-                "License",
-                "云奕学",
+                '✨ What’s available <a name="whats-available"></a>',
+                '🚀 Quick start <a name="quick-start"></a>',
+                '🗂️ Repository layout <a name="repository-layout"></a>',
+                '⚖️ License <a name="license"></a>',
+                '☁️ 云奕学 <a name="云奕学"></a>',
             ],
         ),
-        (chinese, english, ["当前可用", "快速开始", "仓库结构", "许可证"]),
+        (
+            chinese,
+            english,
+            [
+                '✨ 当前可用 <a name="当前可用"></a>',
+                '🚀 快速开始 <a name="快速开始"></a>',
+                '🗂️ 仓库结构 <a name="仓库结构"></a>',
+                '⚖️ 许可证 <a name="许可证"></a>',
+            ],
+        ),
     )
     errors: list[str] = []
     for filename, other_language, expected_sections in readmes:
@@ -108,9 +117,11 @@ def check_readme_layout(root: Path) -> list[str]:
     chinese_path = root / chinese
     if english_path.is_file() and chinese_path.is_file():
         english_text = english_path.read_text(encoding="utf-8")
-        if not english_text.startswith("# Yunyixue\n"):
-            errors.append(f"{english}: expected '# Yunyixue' for the #yunyixue link")
-        _, marker, inline_chinese = english_text.partition("\n## 云奕学\n\n")
+        if not english_text.startswith('# ☁️ Yuni <a name="yunyixue"></a>\n'):
+            errors.append(f"{english}: missing Yuni title or legacy #yunyixue anchor")
+        _, marker, inline_chinese = english_text.partition(
+            '\n## ☁️ 云奕学 <a name="云奕学"></a>\n\n'
+        )
         standalone_body = chinese_path.read_text(encoding="utf-8").split("\n", 3)
         expected_header = "[English](#yunyixue) · **简体中文**"
         if not marker or inline_chinese.split("\n", 1)[0] != expected_header:
