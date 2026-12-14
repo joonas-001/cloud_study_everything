@@ -221,7 +221,7 @@ test("preserves focus and status boundaries in forced-colors mode", async ({ pag
   await expect(saveButton).toHaveCSS("outline-width", "3px");
   await expect(saveButton).toHaveCSS("border-top-width", "2px");
 
-  const currentNavigation = page.getByRole("navigation", { name: "主导航" }).getByRole("link", {
+  const currentNavigation = page.locator(".page-shortcuts").getByRole("link", {
     name: "设置",
   });
   await expect(currentNavigation).toHaveAttribute("aria-current", "page");
