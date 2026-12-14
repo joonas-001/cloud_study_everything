@@ -275,8 +275,8 @@ class LearningService:
             self._notifications.create(
                 category="planning",
                 severity="info",
-                title="规划预览已生成",
-                message="本地确定性规划预览已生成，请检查安排原因、完成标准和来源。",
+                title="学习计划已生成",
+                message="请确认学习安排、完成要求和参考资料。",
                 related_type="planning_proposal",
                 related_id=proposal.id,
                 deduplication_key=f"planning-created:{proposal.id}",

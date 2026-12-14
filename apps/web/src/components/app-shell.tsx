@@ -1,5 +1,7 @@
 "use client";
 
+import { StudyFlow } from "./study-flow";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -11,7 +13,9 @@ import {
   MOBILE_NAVIGATION,
   PRIMARY_NAVIGATION,
 } from "@/lib/navigation";
-import { getNotifications } from "@/lib/api";
+import {
+  getNotifications,
+} from "@/lib/api";
 import { INBOX_UPDATED_EVENT, unreadNotificationCount } from "@/lib/inbox";
 
 const paths = {
@@ -22,7 +26,6 @@ const paths = {
   inbox: "M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",
   settings: "M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m6 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
   more: "M5 12h.5m6.25 0h.5m6.25 0h.5",
-  panel: "M3 4h18v16H3zM10 4v16",
 };
 
 function NavigationIcon({ name }: { name: keyof typeof paths }) {
@@ -41,10 +44,10 @@ function InboxState({ count, status }: Readonly<{ count: number | null; status: 
       : status === "error"
         ? "不可用"
         : count === 0
-          ? "无未读"
+          ? "全部已读"
           : `${count} 未读`;
   return (
-    <span className="nav-item__state" data-status={status} data-empty={count === 0} aria-label={`收件箱未读状态：${label}`}>
+    <span className="nav-item__state" data-status={status} data-empty={count === 0} aria-label={`通知：${label}`}>
       {status === "ready" && count ? (
         <><span aria-hidden="true">{count > 99 ? "99+" : count}</span><span className="visually-hidden">{label}</span></>
       ) : label}
@@ -56,15 +59,8 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
   const pathname = usePathname();
   const [inboxCount, setInboxCount] = useState<number | null>(null);
   const [inboxStatus, setInboxStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [collapsed, setCompact] = useState(false);
-  const compact = pathname !== "/" && collapsed;
   const activeSection = getActiveSection(pathname);
   const activeMobileSection = getActiveMobileSection(pathname);
-  const activeLabel =
-    pathname === "/more"
-      ? "更多"
-      : (PRIMARY_NAVIGATION.find((item) => item.id === activeSection)?.label ?? "云奕学");
-
   const refreshInboxState = useCallback(async () => {
     try {
       const notifications = await getNotifications();
@@ -100,21 +96,17 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
   }, [pathname, refreshInboxState]);
 
   return (
-    <div className="app-shell" data-home={pathname === "/"} data-compact={compact}>
+    <div className="app-shell" data-home={pathname === "/"}>
+      <StudyFlow />
       <a className="skip-link" href="#main-content">
         跳到主要内容
       </a>
 
       <aside className="desktop-sidebar" aria-label="应用导航">
         <div className="sidebar-heading">
-          <Link className="app-wordmark" href="/" aria-label="云奕学今日">
-            <span>云奕学</span>
+          <Link className="app-wordmark" href="/" aria-label="云奕学首页">
+            <Image src="/yunyixue.svg" alt="" width={56} height={44} unoptimized style={{ display: "block" }} />
           </Link>
-          <button type="button" className="sidebar-toggle" aria-expanded={!compact}
-            aria-controls="desktop-links" aria-label={compact ? "展开侧栏" : "收起侧栏"}
-            title={compact ? "展开侧栏" : "收起侧栏"} onClick={() => setCompact(!compact)}>
-            <NavigationIcon name="panel" />
-          </button>
         </div>
         <nav id="desktop-links" className="desktop-navigation" aria-label="主导航">
           <ul>
@@ -122,12 +114,10 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
               <li className={item.id === "settings" ? "nav-item--settings" : undefined} key={item.id}>
                 <Link
                   className="desktop-nav-link"
-                  title={compact ? item.label : undefined}
                   aria-current={activeSection === item.id ? "page" : undefined}
                   href={item.href}
                 >
-                  <NavigationIcon name={item.id} />
-                  <span className={compact ? "visually-hidden" : undefined}>{item.label}</span>
+                  <span>{item.label}</span>
                   {item.id === "inbox" ? (
                     <InboxState count={inboxCount} status={inboxStatus} />
                   ) : null}
@@ -139,10 +129,6 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
       </aside>
 
       <div className="app-content">
-        <div className="mobile-context-bar" data-home={pathname === "/"}>
-          <Link href="/">云奕学</Link>
-          <span aria-label={`当前一级区域：${activeLabel}`}>{activeLabel}</span>
-        </div>
         {children}
       </div>
 
@@ -159,13 +145,13 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
                 {item.id === "inbox" ? (
                   <span className={inboxCount && inboxStatus === "ready" ? "mobile-unread" : "visually-hidden"}>
                     <span className="visually-hidden">
-                      ，收件箱未读状态：
+                      ，
                       {inboxStatus === "loading"
                         ? "读取中"
                         : inboxStatus === "error"
                           ? "不可用"
                           : inboxCount === 0
-                            ? "无未读"
+                            ? "全部已读"
                             : `${inboxCount} 条未读`}
                     </span>
                   </span>

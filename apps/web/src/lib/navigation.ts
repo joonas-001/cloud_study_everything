@@ -8,35 +8,34 @@ export type NavigationItem = {
 export type MobileNavigationItem = {
   id: "today" | "learning" | "evidence" | "inbox" | "more";
   label: string;
-  shortLabel: string;
   href: string;
 };
 
 export const PRIMARY_NAVIGATION: readonly NavigationItem[] = [
-  { id: "today", label: "今日", href: "/", paths: ["/"] },
+  { id: "today", label: "首页", href: "/", paths: ["/"] },
   {
     id: "learning",
-    label: "学习",
+    label: "我的学习",
     href: "/learning",
     paths: ["/learning", "/diagnostic"],
   },
-  { id: "evidence", label: "证据", href: "/evidence", paths: ["/evidence"] },
+  { id: "evidence", label: "学习记录", href: "/evidence", paths: ["/evidence"] },
   {
     id: "goals",
-    label: "目标与行动",
+    label: "学习目标",
     href: "/goals",
     paths: ["/goals", "/readiness", "/market-research", "/experiments"],
   },
-  { id: "inbox", label: "收件箱", href: "/inbox", paths: ["/inbox"] },
+  { id: "inbox", label: "通知", href: "/inbox", paths: ["/inbox"] },
   { id: "settings", label: "设置", href: "/settings", paths: ["/settings"] },
 ] as const;
 
 export const MOBILE_NAVIGATION: readonly MobileNavigationItem[] = [
-  { id: "today", label: "今日", shortLabel: "今", href: "/" },
-  { id: "learning", label: "学习", shortLabel: "学", href: "/learning" },
-  { id: "evidence", label: "证据", shortLabel: "证", href: "/evidence" },
-  { id: "inbox", label: "收件箱", shortLabel: "信", href: "/inbox" },
-  { id: "more", label: "更多", shortLabel: "···", href: "/more" },
+  { id: "today", label: "首页", href: "/" },
+  { id: "learning", label: "我的学习", href: "/learning" },
+  { id: "evidence", label: "学习记录", href: "/evidence" },
+  { id: "inbox", label: "通知", href: "/inbox" },
+  { id: "more", label: "更多", href: "/more" },
 ] as const;
 
 function pathMatches(pathname: string, candidate: string): boolean {

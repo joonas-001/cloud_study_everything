@@ -1,5 +1,6 @@
 "use client";
 
+import { currentTask, rememberToday } from "@/lib/study-demo";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -34,6 +35,24 @@ import {
   submitLearningActivityAttempt,
 } from "@/lib/api";
 
+import { DIMENSION_COPY, EVIDENCE_LEVEL_COPY, REVIEW_FLAG_COPY } from "@/lib/evidence";
+import { Lesson, lessonTitle } from "./lesson";
+
+const choices: Record<string, string> = {
+  "check-empty-first": "先检查数组是否为空",
+  "always-read-first": "直接读取第一个数",
+  "ignore-input": "忽略输入",
+  "n-nlogn-n2": "n → n log n → n²",
+  "nlogn-n-n2": "n log n → n → n²",
+  "n2-nlogn-n": "n² → n log n → n",
+  "dynamic-array": "动态数组",
+  "singly-linked-list": "单链表",
+  "either-identical": "两者没有区别",
+  "linked-list-needs-traversal": "链表通常需要沿着连接逐个查找",
+  "linked-list-random-access": "链表可以直接按下标定位",
+  "all-operations-identical": "数组和链表的所有操作都一样快",
+};
+
 type LearningExecutionPanelProps = {
   skillId: string;
   skillVersion: string;
@@ -43,13 +62,25 @@ const runnerReasonLabels: Record<string, string> = {
   docker_unavailable: "尚未安装 Docker Desktop",
   docker_daemon_unavailable: "Docker Desktop 服务未就绪",
   runner_disk_budget_unavailable: "D 盘剩余空间低于安全门槛",
-  runner_disk_budget_exceeded: "Runner 数据已超过 6 GB 预算",
+  runner_disk_budget_exceeded: "数据已超过 6 GB 上限",
+};
+
+const practiceHints: Record<string, string> = {
+  "programming-check": "试着把数组里的数全部拿掉。现在还有第一个数可以读吗？",
+  "complexity-check": "先用 n = 8 试一试。log₂ 8 等于 3，算出三种结果后再排一次。",
+  "structure-check": "想一想，哪种结构能直接跳到第 100 个位置？",
+  "checkpoint-correction": "如果只知道第一个节点的位置，怎么找到第 3 个节点？",
+};
+
+const resultLabels: Record<string, string> = {
+  queued: "正在排队", running: "正在运行", passed: "通过", failed: "未通过",
+  timeout: "运行超时", output_limit: "输出过长", infrastructure_error: "运行环境出错，请稍后重试",
 };
 
 const dailyPriorityLabels: Record<string, string> = {
-  due_retention: "到期保持",
-  failed_correction: "失败纠错",
-  blocking_prerequisite: "阻断前置",
+  due_retention: "到期复习",
+  failed_correction: "订正错题",
+  blocking_prerequisite: "先学基础",
   new_content: "新内容",
 };
 
@@ -59,14 +90,22 @@ const checkpointStatusLabels: Record<string, string> = {
   initial_learning_completed: "初轮学习已完成",
 };
 
+function dimensionName(value: string) {
+  return DIMENSION_COPY[value as keyof typeof DIMENSION_COPY]?.title ?? "练习";
+}
+
+function resultName(value: unknown) {
+  return EVIDENCE_LEVEL_COPY[value as keyof typeof EVIDENCE_LEVEL_COPY]?.label ?? "待检查";
+}
+
 function requirementLabel(requirement: Record<string, unknown>): string {
-  const title = String(requirement.title ?? requirement.capability_id ?? "未知能力");
-  const dimension = String(requirement.dimension ?? "未知维度");
+  const title = String(requirement.title ?? "练习要求");
+  const dimension = dimensionName(String(requirement.dimension));
   const required = requirement.required_level
-    ? `需 ${String(requirement.required_level)}`
+    ? `需 ${resultName(requirement.required_level)}`
     : "需真人复核";
   const actual = requirement.actual_level
-    ? `，现有 ${String(requirement.actual_level)}`
+    ? `，现有 ${resultName(requirement.actual_level)}`
     : "";
   return `${title} · ${dimension} · ${required}${actual}`;
 }
@@ -232,8 +271,7 @@ export function LearningExecutionPanel({
   );
   const selectedActivity =
     availableActivities.find((item) => item.id === selectedActivityId) ??
-    availableActivities[0] ??
-    null;
+    currentTask(run?.id, availableActivities);
   const latestAttempt =
     selectedActivity?.attempts[selectedActivity.attempts.length - 1] ?? null;
 
@@ -297,6 +335,7 @@ export function LearningExecutionPanel({
         overtime_reason:
           availableMinutes > 120 && allowOvertime ? overtimeReason : null,
       });
+      rememberToday(nextToday);
       setToday(nextToday);
       setSelectedActivityId(nextToday.tasks[0]?.id ?? "");
       setSubmission({});
@@ -354,7 +393,11 @@ export function LearningExecutionPanel({
       const latestAttempt =
         selectedActivity.attempts[selectedActivity.attempts.length - 1];
       const payload = {
-        submission,
+        submission: selectedActivity.type === "study"
+          ? { ...submission, ...Object.fromEntries(selectedActivity.submission_fields
+              .filter(field => field.kind === "confirmation")
+              .map(field => [field.id, "true"])) }
+          : submission,
         mark_uncertain: markUncertain,
       };
       const result =
@@ -368,6 +411,9 @@ export function LearningExecutionPanel({
       setRun(result.run);
       setToday(null);
       setSubmission({});
+      requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>(".activity-card h3")?.focus();
+      });
     });
   }
 
@@ -406,36 +452,17 @@ export function LearningExecutionPanel({
     });
   }
 
+  if (!run && !plans.length && !error) return null;
+
   return (
     <section className="execution-panel" aria-live="polite">
-      <header className="execution-header">
-        <div>
-          <span className="preview-badge">
-            algorithm@{skillVersion} · 共同主干学习执行
-          </span>
-          <h2>学习执行与证据</h2>
-          <p>
-            代码仅在锁定镜像的本地隔离容器中按确定性测试运行。通过只证明对应任务范围，不等于整体掌握。
-          </p>
-        </div>
-        <div className="execution-header__aside">
-          <div className="execution-guardrails">
-            <span>
-              Runner：
-              {runnerAvailability?.available
-                ? "本地可用"
-                : runnerReasonLabels[runnerAvailability?.reason_code ?? ""] ??
-                  "不可用"}
-            </span>
-            <span>外部 AI：关闭</span>
-            <span>文件上传：关闭</span>
-          </div>
-          <Link href="/evidence">打开六维证据中心</Link>
-        </div>
-      </header>
+      {run && <header className="execution-header">
+        <h2>{run.status === "retention_pending" ? "定期复习" : "学习任务"}</h2>
+        <Link href="/evidence">查看学习记录</Link>
+      </header>}
 
       {error ? (
-        <StatusMessage tone="error" title="学习执行暂时无法继续">
+        <StatusMessage tone="error" title="暂时无法继续学习">
           {error}
         </StatusMessage>
       ) : null}
@@ -443,10 +470,10 @@ export function LearningExecutionPanel({
       {!run || ["completed", "ended"].includes(run.status) ? (
         <section className="execution-start">
           <div>
-            <span className="eyebrow">不可变规划锁</span>
-            <h3>选择一份已保存规划</h3>
+
+            <h3>选择学习计划</h3>
             {plans.length === 0 ? (
-              <p className="muted">保存规划预览后，才能创建学习执行。</p>
+              <p className="muted">保存一份计划后，就可以开始学习。</p>
             ) : (
               <div className="plan-option-list">
                 {plans.map((plan) => (
@@ -463,14 +490,14 @@ export function LearningExecutionPanel({
                       }}
                     />
                     <span>
-                      <strong>{plan.title}</strong>
+                      <strong>{plan.title === "算法共同主干入口规划预览" ? "算法基础" : plan.title}</strong>
                       <small>
                         保存于 {new Date(plan.saved_at).toLocaleString("zh-CN")}
                       </small>
                       {plan.is_historical ? (
                         <em>早于最新诊断或规划</em>
                       ) : null}
-                      {plan.source_review_pending ? <em>存在来源待办</em> : null}
+                      {plan.source_review_pending ? <em>有参考资料需要确认</em> : null}
                     </span>
                   </label>
                 ))}
@@ -485,7 +512,7 @@ export function LearningExecutionPanel({
                 disabled={busy}
                 onChange={(event) => setConfirmHistorical(event.target.checked)}
               />
-              我理解这份规划早于最新诊断或规划，仍明确选择它。
+              我知道这是旧计划，仍要按它学习。
             </label>
           ) : null}
           <label className="confirmation-row">
@@ -497,13 +524,11 @@ export function LearningExecutionPanel({
                 setConfirmCodeExecution(event.target.checked)
               }
             />
-            我确认本次执行会把代码发送到本机 Docker 隔离 Runner；不上传文件、不读取任意本地路径、不访问网络。
+            我同意在本机的隔离环境中运行练习代码。运行时断网，不上传文件，也不读取我的其他文件。
           </label>
-          <p className="muted">
-            数据根目录：{runnerAvailability?.data_root ?? "正在读取"}；占用{" "}
-            {runnerAvailability?.used_gb ?? "未知"} GB；D 盘剩余{" "}
-            {runnerAvailability?.free_gb ?? "未知"} GB。
-          </p>
+          {runnerAvailability && !runnerAvailability.available && (
+            <p className="muted">暂时无法运行代码。{runnerReasonLabels[runnerAvailability.reason_code ?? ""] ?? "请检查本机运行环境。"}</p>
+          )}
           {run &&
           ["completed", "ended"].includes(run.status) &&
           run.planning_proposal_id === selectedPlanId ? (
@@ -514,7 +539,7 @@ export function LearningExecutionPanel({
                 disabled={busy}
                 onChange={(event) => setConfirmReuse(event.target.checked)}
               />
-              我确认复用同一不可变规划创建全新的执行记录；旧历史不会被覆盖。
+              我确认按原计划重新学习，保留之前的学习记录。
             </label>
           ) : null}
           <button
@@ -537,38 +562,22 @@ export function LearningExecutionPanel({
             {run &&
             ["completed", "ended"].includes(run.status) &&
             run.planning_proposal_id === selectedPlanId
-              ? "创建新的独立执行"
-              : "创建学习执行锁"}
+              ? "重新开始学习"
+              : "开始学习计划"}
           </button>
         </section>
       ) : null}
 
       {run ? (
         <>
-          <section className="run-summary">
-            <div>
-              <span className={`run-status ${run.status}`}>{run.status}</span>
-              <strong>技能包 {run.skill_version}</strong>
-              <small>锁摘要 {run.lock_sha256.slice(0, 16)}…</small>
-            </div>
-            <p>
-              {run.status === "retention_pending"
-                ? "首轮活动已完成，必须通过固定第 1、2、4、7、15 天复习后才能完成本次流程。"
-                : run.status === "paused"
-                  ? `本次执行已暂停：${run.pause_reason ?? "未记录原因"}。暂停和延期都不记为能力失败。`
-                : run.status === "completed"
-                  ? "本次流程已完成；这不是掌握结论。"
-                  : run.status === "ended"
-                    ? "本次执行已明确结束且不可恢复，历史仍完整保留。"
-                    : "按真实完成情况推进；未完成任务不会记作能力失败。"}
-            </p>
-          </section>
-
+          {run.status === "ended" && <p>本次学习已结束，无法恢复。之前的记录仍可查看。</p>}
+          {run.status === "completed" && <p>本次学习和复习已完成。</p>}
+          {run.status === "retention_pending" && !availableActivities.length && <p>本轮任务已完成。下次复习时间可在“复习安排”中查看。</p>}
           {run.status === "paused" ? (
             <section className="run-state-control">
               <div>
-                <span className="eyebrow">追加式暂停记录</span>
-                <h3>学习执行已暂停</h3>
+
+                <h3>学习已暂停</h3>
                 <p>
                   暂停于{" "}
                   {run.paused_at
@@ -583,10 +592,11 @@ export function LearningExecutionPanel({
                 disabled={busy}
                 onClick={resumeRun}
               >
-                恢复学习执行
+                继续学习
               </button>
             </section>
           ) : !["completed", "ended"].includes(run.status) ? (
+            <details className="lesson-fold schedule-fold" key={run.id} open={!availableActivities.length && run.status === "active"}><summary>调整今天的学习时间</summary>
             <section className="today-control">
               <label>
                 今日可用时间
@@ -613,10 +623,10 @@ export function LearningExecutionPanel({
                       disabled={busy}
                       onChange={(event) => setAllowOvertime(event.target.checked)}
                     />
-                    我明确确认今天超过默认 120 分钟预算。
+                    我今天打算学习超过 2 小时。
                   </label>
                   <label>
-                    超时原因
+                    增加时间的原因
                     <input
                       type="text"
                       maxLength={500}
@@ -641,19 +651,19 @@ export function LearningExecutionPanel({
               </button>
               {today ? (
                 <p>
-                  {today.reason} 当前选择 {today.tasks.length} 项，预计{" "}
+                  已安排 {today.tasks.length} 项，预计{" "}
                   {today.estimated_minutes} 分钟
                   {today.overtime ? "，已记录本日超时确认。" : "。"}
                 </p>
               ) : null}
-            </section>
+            </section></details>
           ) : null}
 
           {today?.deferred_tasks.length ? (
-            <section className="deferred-task-list">
-              <span className="eyebrow">追加式重排</span>
-              <h3>今日延期任务</h3>
-              <p>这些任务因预算或认知负荷限制顺延，不记为能力失败。</p>
+            <details className="lesson-fold"><summary>推迟的任务</summary><section className="deferred-task-list">
+
+              <h3>推迟的任务</h3>
+              <p>今天时间有限，剩下的任务以后再做。</p>
               <ul>
                 {today.deferred_tasks.map((task) => (
                   <li key={task.activity_id}>
@@ -661,69 +671,49 @@ export function LearningExecutionPanel({
                     <span>
                       {dailyPriorityLabels[task.daily_priority] ??
                         task.daily_priority}{" "}
-                      · {task.estimated_minutes} 分钟 · {task.meaning}
+                      · {task.estimated_minutes} 分钟
                     </span>
                   </li>
                 ))}
               </ul>
-            </section>
+            </section></details>
           ) : null}
 
           {availableActivities.length > 0 &&
           !["completed", "ended"].includes(run.status) ? (
             <section className="activity-workspace">
-              <nav aria-label="今日学习活动">
-                {availableActivities.map((activity) => (
-                  <button
-                    type="button"
-                    className={
-                      selectedActivity?.id === activity.id ? "is-current" : ""
-                    }
-                    key={activity.id}
-                    disabled={busy}
-                    onClick={() => {
-                      setSelectedActivityId(activity.id);
-                      setSubmission({});
-                    }}
-                  >
-                    <span>{activity.type}</span>
-                    <strong>{activity.title}</strong>
-                    <small>
-                      {activity.daily_priority
-                        ? `${dailyPriorityLabels[activity.daily_priority] ?? activity.daily_priority} · `
-                        : ""}
-                      {activity.estimated_minutes} 分钟
-                      {activity.overdue ? " · 已逾期（不算失败）" : ""}
-                    </small>
-                  </button>
-                ))}
-              </nav>
+              {availableActivities.length > 1 && (
+                <label className="lesson-picker">切换任务
+                  <select disabled={busy} value={selectedActivity?.id} onChange={(event) => {
+                    setSelectedActivityId(event.target.value);
+                    setSubmission({});
+                  }}>
+                    {availableActivities.map(activity => (
+                      <option key={activity.id} value={activity.id}>{lessonTitle(activity)} · {activity.estimated_minutes} 分钟</option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {selectedActivity ? (
                 <article className="activity-card">
-                  <span className="eyebrow">{selectedActivity.type}</span>
-                  <h3>{selectedActivity.title}</h3>
-                  <p>{selectedActivity.prompt}</p>
-                  <aside>
-                    <strong>为什么安排</strong>
-                    {selectedActivity.reason}
-                  </aside>
-                  <p className="activity-scope">
-                    能力范围：
-                    {selectedActivity.capability_ids.join("、") ||
-                      "不产生能力证据"}
-                    ；语言：{selectedActivity.language}；证据上限：
-                    {selectedActivity.evidence_ceiling}。
-                  </p>
+                  <span className="eyebrow">{selectedActivity.type === "study" ? "讲解" : selectedActivity.type === "review" ? "复习" : "练习"} · 预计 {selectedActivity.estimated_minutes} 分钟</span>
+                  <h3 tabIndex={-1}>{lessonTitle(selectedActivity)}</h3>
+                  <Lesson key={selectedActivity.id} activity={selectedActivity} />
+                  {selectedActivity.status === "correction_required" && (
+                    <p className="practice-hint" role="status">
+                      {practiceHints[selectedActivity.template_activity_id.split(":")[0]] ?? "这次练习还需要修改，请对照题目要求再试一次。"}
+                    </p>
+                  )}
                   {selectedActivity.type === "code_text" ||
                   selectedActivity.type === "project_evidence" ? (
                     <div className="code-warning">
                       {selectedActivity.runner_task_id
-                        ? "代码先作为不可信文本保存；只有点击隔离运行后才会进入断网、非 root、只读根文件系统的本地容器。"
-                        : "这段代码仅作为不可信作品文本保存，不会执行或发送给外部 AI。"}
+                        ? "保存后，点击“运行代码”才会在断网环境中测试。"
+                        : "代码只保存为文字，不会运行或发送给外部 AI。"}
                     </div>
                   ) : null}
                   <div className="submission-fields">
-                    {selectedActivity.submission_fields.map((field) =>
+                    {selectedActivity.submission_fields.filter(field => selectedActivity.type !== "study" || field.kind !== "confirmation").map((field) =>
                       field.kind === "choice" ? (
                         <label key={field.id}>
                           {field.label}
@@ -740,7 +730,7 @@ export function LearningExecutionPanel({
                             <option value="">请选择</option>
                             {(field.options ?? []).map((option) => (
                               <option key={option} value={option}>
-                                {option}
+                                {choices[option] ?? option}
                               </option>
                             ))}
                           </select>
@@ -763,6 +753,7 @@ export function LearningExecutionPanel({
                       ) : (
                         <label key={field.id}>
                           {field.label}
+                          <small>{field.min_length} 至 {field.max_length} 个字符</small>
                           <textarea
                             className={field.kind === "code" ? "code-input" : ""}
                             value={submission[field.id] ?? ""}
@@ -788,10 +779,10 @@ export function LearningExecutionPanel({
                       onClick={() => submitActivity(false)}
                     >
                       {selectedActivity.status === "correction_required"
-                        ? "提交追加修正"
+                        ? "提交修改"
                         : selectedActivity.runner_task_id
-                          ? "保存代码提交"
-                          : "提交并继续"}
+                          ? "保存代码"
+                          : selectedActivity.type === "study" ? "我已学完，继续" : "提交并继续"}
                     </button>
                     {selectedActivity.completion_rule ===
                     "deterministic_pass" ? (
@@ -814,38 +805,32 @@ export function LearningExecutionPanel({
                           disabled={busy || !runnerAvailability?.available}
                           onClick={runLatestAttempt}
                         >
-                          在隔离容器中运行最新提交
+                          运行代码
                         </button>
                         {!runnerAvailability?.available ? (
                           <span>
                             {runnerReasonLabels[
                               runnerAvailability?.reason_code ?? ""
-                            ] ?? "Runner 当前不可用"}
+                            ] ?? "暂时无法运行代码"}
                           </span>
                         ) : null}
                       </div>
                       {latestAttempt.runner_invocations.map((invocation) => (
                         <article key={invocation.id}>
                           <strong>
-                            {invocation.task_id} · {invocation.status}
+                            {resultLabels[invocation.status] ?? "等待结果"}
                           </strong>
-                          <small>
-                            {invocation.runtime_profile_id}@
-                            {invocation.runtime_profile_version} · 制品摘要{" "}
-                            {invocation.artifact_sha256.slice(0, 16)}…
-                          </small>
-                          {invocation.failure_code ? (
-                            <p>失败码：{invocation.failure_code}</p>
-                          ) : null}
+                          {invocation.failure_code && (
+                            <details><summary>查看错误详情</summary><code>{invocation.failure_code}</code></details>
+                          )}
                           {runnerTests(invocation).map((test, index) => (
                             <div key={`${invocation.id}:${String(test.id ?? index)}`}>
                               <strong>
-                                {String(test.id ?? "test")} ·{" "}
-                                {String(test.status ?? "unknown")}
+                                测试 {index + 1} · {resultLabels[String(test.status)] ?? "暂无结果"}
                               </strong>
-                              <span>标准输出</span>
+                              <span>程序输出</span>
                               <pre>{String(test.stdout ?? "")}</pre>
-                              <span>标准错误</span>
+                              <span>错误信息</span>
                               <pre>{String(test.stderr ?? "")}</pre>
                             </div>
                           ))}
@@ -857,15 +842,15 @@ export function LearningExecutionPanel({
                   stageCheckpoints.length > 0 &&
                   latestAttempt &&
                   selectedActivity.capability_ids.length > 0 ? (
-                    <section className="independent-review-form">
+                    <details className="lesson-fold"><summary>记录他人的反馈</summary><section className="independent-review-form">
                       <span className="eyebrow">外部真人评审</span>
-                      <h4>记录当前活动的独立范围观察</h4>
+                      <h4>对这次练习的评价</h4>
                       <p>
-                        只记录评审关系、精确能力范围、受管量表、结论和日期；不保存身份证明或附件。
+                        只记录你和评价人的关系、评价内容的范围、评分标准、结论和日期。不保存身份证明或附件。
                       </p>
                       <div className="review-form-grid">
                         <label>
-                          评审者关系
+                          评价人和你的关系
                           <input
                             type="text"
                             maxLength={200}
@@ -877,7 +862,7 @@ export function LearningExecutionPanel({
                           />
                         </label>
                         <label>
-                          评审维度
+                          评价哪项能力
                           <select
                             value={reviewDimension}
                             disabled={busy}
@@ -906,7 +891,7 @@ export function LearningExecutionPanel({
                               )
                             }
                           >
-                            <option value="meets">观察项满足</option>
+                            <option value="meets">达到要求</option>
                             <option value="needs_work">需要改进</option>
                             <option value="uncertain">不确定</option>
                           </select>
@@ -932,28 +917,30 @@ export function LearningExecutionPanel({
                         }
                         onClick={recordIndependentReview}
                       >
-                        追加真人评审记录
+                        保存评价
                       </button>
                       {independentReviews
                         .filter((item) => item.activity_id === selectedActivity.id)
                         .map((item) => (
                           <p className="recorded-review" key={item.id}>
-                            已记录：{item.dimension} · {item.conclusion} · 有效至{" "}
+                            已记录：{dimensionName(item.dimension)} · {{ meets: "达到要求", needs_work: "需要改进", uncertain: "不确定" }[item.conclusion]} · 有效至{" "}
                             {new Date(item.expires_at).toLocaleDateString("zh-CN")}；
                             附件未保存。
                           </p>
                         ))}
-                    </section>
+                    </section></details>
                   ) : null}
                 </article>
               ) : null}
             </section>
           ) : null}
 
+          <details className="lesson-fold"><summary>学习进度与自评</summary>
           {!["paused", "completed", "ended"].includes(run.status) ? (
             <section className="self-review-list">
-              <span className="eyebrow">Self review</span>
-              <h3>结构有效提交的自评待办</h3>
+
+              <h3>待自评的练习</h3>
+              <p className="no-review">暂无待自评的练习。</p>
               {run.activities
                 .filter((activity) => {
                   const rubric = selfReviewRubric(activity);
@@ -970,9 +957,9 @@ export function LearningExecutionPanel({
                 .map((activity) => (
                   <article key={activity.id}>
                     <div>
-                      <strong>{activity.title}</strong>
+                      <strong>{lessonTitle(activity)}</strong>
                       <p>
-                        请选择依据量表的自评。即使选择“自评满足”，也只形成有限证据。
+                        按练习要求给自己打分。自评仅供参考。
                       </p>
                     </div>
                     <div className="answer-actions">
@@ -982,7 +969,7 @@ export function LearningExecutionPanel({
                         disabled={busy}
                         onClick={() => reviewAttempt(activity, "meets")}
                       >
-                        自评满足
+                        我达到了要求
                       </button>
                       <button
                         type="button"
@@ -1008,9 +995,9 @@ export function LearningExecutionPanel({
 
           {executionMetadataRunId === run.id && stageCheckpoints.length > 0 ? (
             <section className="stage-checkpoints">
-              <span className="eyebrow">十二域阶段检查</span>
-              <h3>共同主干初轮学习进度</h3>
-              <p>阶段完成只描述流程进度，不表示该领域或整门算法掌握。</p>
+
+              <h3>基础课程进度</h3>
+              <p>完成所有任务后，还需要通过复习来检验学习效果。</p>
               <div className="stage-checkpoint-grid">
                 {stageCheckpoints.map((checkpoint) => (
                   <article key={checkpoint.domain_id}>
@@ -1027,18 +1014,17 @@ export function LearningExecutionPanel({
 
           {executionMetadataRunId === run.id && branchGates ? (
             <section className="branch-gates">
-              <span className="eyebrow">四分支准确门禁</span>
-              <h3>共同主干后的入口资格</h3>
+              <span className="eyebrow">进阶方向</span>
+              <h3>进阶方向解锁条件</h3>
               <p>
-                系统不会代替你选择分支；流程 completed、基础设施探针、自评或 AI
-                评价都不能自动解锁。
+                达到下列要求后，你可以自己选择进阶方向。仅完成课程、自评或获得 AI 评价还不够。
               </p>
               <div className="branch-gate-grid">
                 {branchGates.gates.map((gate) => (
                   <article key={gate.id}>
                     <header>
                       <strong>{gate.title}</strong>
-                      <span>{gate.status === "eligible" ? "门禁满足，待用户选择" : "仍被阻断"}</span>
+                      <span>{gate.status === "eligible" ? "已满足条件，可以选择" : "暂未满足条件"}</span>
                     </header>
                     <dl>
                       <div>
@@ -1050,17 +1036,17 @@ export function LearningExecutionPanel({
                         <dd>{gate.expired_capability_ids.length}</dd>
                       </div>
                       <div>
-                        <dt>未来无效</dt>
+                        <dt>日期晚于今天</dt>
                         <dd>{gate.future_invalid_capability_ids.length}</dd>
                       </div>
                       <div>
-                        <dt>保持缺口</dt>
+                        <dt>还需通过的复习</dt>
                         <dd>{gate.retained_shortfall}</dd>
                       </div>
                     </dl>
                     {gate.missing_requirements.length > 0 ? (
                       <details>
-                        <summary>缺失能力要求（{gate.missing_requirements.length}）</summary>
+                        <summary>还需要完成（{gate.missing_requirements.length}）</summary>
                         <ul>
                           {gate.missing_requirements.map((item, index) => (
                             <li key={`${gate.id}:missing:${index}`}>
@@ -1073,7 +1059,7 @@ export function LearningExecutionPanel({
                     {gate.missing_independent_reviews.length > 0 ? (
                       <details>
                         <summary>
-                          缺少真人复核（{gate.missing_independent_reviews.length}）
+                          还需要他人评价（{gate.missing_independent_reviews.length}）
                         </summary>
                         <ul>
                           {gate.missing_independent_reviews.map((item, index) => (
@@ -1085,7 +1071,7 @@ export function LearningExecutionPanel({
                       </details>
                     ) : null}
                     {gate.blocking_review_flags.length > 0 ? (
-                      <p>待复核：{gate.blocking_review_flags.join("、")}</p>
+                      <p>待复核：{gate.blocking_review_flags.map(flag => REVIEW_FLAG_COPY[flag as keyof typeof REVIEW_FLAG_COPY] ?? "有练习需要确认").join("、")}</p>
                     ) : null}
                     <small>{gate.meaning}</small>
                   </article>
@@ -1099,8 +1085,9 @@ export function LearningExecutionPanel({
             </section>
           ) : null}
 
+          </details>
           {["active", "retention_pending"].includes(run.status) ? (
-            <section className="pause-control">
+            <details className="lesson-fold"><summary>暂停学习</summary><section className="pause-control">
               <label>
                 暂停原因
                 <input
@@ -1118,43 +1105,42 @@ export function LearningExecutionPanel({
                 disabled={busy || pauseReason.trim().length === 0}
                 onClick={pauseRun}
               >
-                暂停并保留原因
+                确认暂停
               </button>
-              <span>暂停不会删除任务、尝试、证据或审计历史。</span>
-            </section>
+              <span>暂停后可随时继续，学习记录会保留。</span>
+            </section></details>
           ) : null}
 
           {run.reviews.length > 0 ? (
-            <section className="review-timeline">
-              <span className="eyebrow">Fixed expanding review</span>
-              <h3>第 1、2、4、7、15 天主动提取</h3>
+            <details className="lesson-fold"><summary>复习安排</summary><section className="review-timeline">
+
               <ol>
                 {run.reviews.map((review) => (
                   <li key={review.id}>
                     <strong>
-                      第 {review.checkpoint_index} 个检查点 · 第{" "}
+                      第 {review.checkpoint_index} 轮复习 · 第{" "}
                       {review.attempt_number} 次
                     </strong>
                     <span>
                       {new Date(review.due_at).toLocaleString("zh-CN")} ·{" "}
-                      {review.status}
-                      {review.overdue ? " · 逾期不算失败" : ""}
+                      {{ scheduled: "未到时间", available: "可以复习", passed: "已通过", failed: "需要再练习" }[review.status]}
+                      {review.overdue ? " · 已过计划时间" : ""}
                     </span>
                   </li>
                 ))}
               </ol>
-            </section>
+            </section></details>
           ) : null}
 
           {!["completed", "ended"].includes(run.status) ? (
-            <button
+            <details className="lesson-fold"><summary>结束学习</summary><p>结束后无法恢复本次学习。如果只是想休息，请选择暂停。</p><button
               className="end-link"
               type="button"
               disabled={busy}
               onClick={finishRun}
             >
-              明确结束本次学习执行
-            </button>
+              结束本次学习
+            </button></details>
           ) : null}
         </>
       ) : null}

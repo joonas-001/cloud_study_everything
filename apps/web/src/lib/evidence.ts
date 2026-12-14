@@ -31,32 +31,32 @@ export const EVIDENCE_LEVEL_COPY: Record<
   MasteryDimensionResponse["evidence_level"],
   { label: string; order: number; boundary: string }
 > = {
-  none: { label: "尚无证据", order: 0, boundary: "当前记录没有该维度证据；不等于能力不存在。" },
-  limited: { label: "有限证据", order: 1, boundary: "只能支持本次有限范围，仍需更强或独立验证。" },
-  supported: { label: "确定性支持", order: 2, boundary: "受规则支持，但不等于 Runner 验证或保持证据。" },
-  verified: { label: "Runner 范围验证", order: 3, boundary: "只证明锁定任务范围，不外推为整门掌握。" },
-  retained: { label: "延迟保持证据", order: 4, boundary: "只证明同范围延迟复测，不是无限期结论。" },
+  none: { label: "暂无记录", order: 0, boundary: "还没有相关练习记录。" },
+  limited: { label: "有初步记录", order: 1, boundary: "还需要进一步检查回答是否正确。" },
+  supported: { label: "通过基础检查", order: 2, boundary: "通过了本题的检查，还没有通过代码测试或复习测试。" },
+  verified: { label: "代码测试通过", order: 3, boundary: "代码通过了这道题的测试。" },
+  retained: { label: "复习测试通过", order: 4, boundary: "隔了一段时间，你仍能完成这项练习。" },
 };
 
 export const REVIEW_FLAG_COPY: Record<
   MasteryDimensionResponse["review_flags"][number],
   string
 > = {
-  manual_review_pending: "待独立人工复核",
-  retention_due: "待延迟复习",
-  source_review_pending: "来源待复核",
-  version_mismatch: "精确版本不一致",
+  manual_review_pending: "等待他人评价",
+  retention_due: "等待复习",
+  source_review_pending: "待确认参考资料",
+  version_mismatch: "课程版本不同",
 };
 
 export const EVIDENCE_STRENGTH_COPY: Record<
   MasteryEvidenceItemResponse["strength"],
   string
 > = {
-  limited: "有限",
-  supported: "支持",
-  retained_limited: "有限保持",
-  verified: "Runner 范围验证",
-  retained: "延迟范围保持",
+  limited: "初步记录",
+  supported: "通过基础检查",
+  retained_limited: "已参加复习",
+  verified: "代码测试通过",
+  retained: "复习测试通过",
 };
 
 export function evidenceActivityTitle(
@@ -64,7 +64,7 @@ export function evidenceActivityTitle(
   activities: readonly LearningActivityResponse[],
 ): string {
   return activities.find((activity) => activity.id === evidence.activity_id)?.title ??
-    "历史活动（当前响应未包含标题）";
+    "历史活动（未记录标题）";
 }
 
 export function dimensionEvidence(
@@ -82,4 +82,9 @@ export function evidenceUpdatedAt(dimensions: readonly MasteryDimensionResponse[
     .filter(Boolean)
     .sort((left, right) => right.localeCompare(left));
   return values[0] ?? null;
+}
+
+export function studyStatus(status: string) {
+  const names: Record<string, string> = { active: "学习中", paused: "已暂停", retention_pending: "待复习", completed: "已完成", ended: "已结束" };
+  return names[status] ?? "暂无状态";
 }

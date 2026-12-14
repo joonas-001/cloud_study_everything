@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useMemo, useState } from "react";
 
 import { StatusMessage } from "@/components/status-message";
@@ -29,9 +31,9 @@ import {
 } from "@/lib/readiness";
 
 const GOALS: Array<{ value: GoalKind; label: string; description: string }> = [
-  { value: "learning", label: "纯学习", description: "只关注能力成长与证据缺口" },
+  { value: "learning", label: "纯学习", description: "看看学会了什么，还需要练什么" },
   { value: "exam", label: "准备考试", description: "不自动进入求职或变现比较" },
-  { value: "employment", label: "就业准备", description: "只做本地合成路径比较" },
+  { value: "employment", label: "就业准备", description: "用模拟数据比较求职方向" },
   { value: "freelancing", label: "接单准备", description: "不发布服务或联系客户" },
   { value: "productization", label: "产品化准备", description: "不收费或公开上架" },
   { value: "other", label: "其他目标", description: "由你填写当前目标" },
@@ -214,18 +216,17 @@ export function ReadinessPanel() {
   if (loading) {
     return (
       <section className="readiness-shell" role="status" aria-live="polite" aria-busy="true">
-        <p className="empty-state">正在读取本地能力证据与合成夹具…</p>
+        <p className="empty-state">正在对照学习记录和目标…</p>
       </section>
     );
   }
 
   if (scopes.length === 0) {
     return (
-      <section className="readiness-shell">
+      <section className="m7-empty-state">
         <h2>还没有可评估的能力范围</h2>
-        <p className="empty-state">
-          请先在学习面板创建一条 algorithm@0.2.2 学习记录。完成进度不会被当作掌握或变现资格。
-        </p>
+        <p>请先在“我的学习”中开始一份计划。完成进度不代表掌握技能或达到变现条件。</p>
+        <Link href="/learning" className="primary-button">进入我的学习</Link>
       </section>
     );
   }
@@ -234,8 +235,8 @@ export function ReadinessPanel() {
     <section className="readiness-shell" aria-labelledby="readiness-title">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Local deterministic 5A</p>
-          <h2 id="readiness-title">先选择目标，再决定比较是否适用。</h2>
+          <p className="eyebrow">本地规则 · 模拟市场数据</p>
+          <h2 id="readiness-title">选择学习目标</h2>
         </div>
         <span className="boundary-badge">外部调用关闭</span>
       </div>
@@ -316,7 +317,7 @@ export function ReadinessPanel() {
       {goal?.market_comparison_applicable ? (
         <div className="synthetic-selector">
           <label>
-            合成测试快照
+            模拟数据
             <select
               value={selectedSnapshotId}
               onChange={(event) => setSelectedSnapshotId(event.target.value)}
@@ -329,7 +330,7 @@ export function ReadinessPanel() {
             </select>
           </label>
           <p>
-            所有选项都是规则测试夹具，不是市场事实。过期、冲突或无法判断夹具会阻断比较。
+            这里只使用模拟数据。如果资料过期、互相矛盾或不足，系统会暂停比较。
           </p>
         </div>
       ) : null}
@@ -369,7 +370,7 @@ export function ReadinessPanel() {
                   {item.evidence_count}
                 </p>
                 <p>
-                  复核标记：
+                  待确认：
                   {item.review_flags.length > 0
                     ? item.review_flags.join("、")
                     : "无"}
@@ -385,7 +386,7 @@ export function ReadinessPanel() {
               onClick={() => void compare()}
               type="button"
             >
-              生成三路径合成比较
+              用模拟数据比较三种方向
             </button>
           ) : null}
         </section>
@@ -394,7 +395,7 @@ export function ReadinessPanel() {
       {comparison ? (
         <section className="comparison-result" aria-labelledby="comparison-title">
           <div className="synthetic-warning">
-            <strong id="comparison-title">合成比较，不是真实市场结论</strong>
+            <strong id="comparison-title">模拟比较结果，仅供参考</strong>
             <p>不保证工作、订单、需求、价格或收入，也不会创建任何真实实验。</p>
           </div>
           <div className="comparison-grid">
@@ -405,13 +406,13 @@ export function ReadinessPanel() {
               >
                 <h3>{PATH_LABELS[item.path] ?? item.path}</h3>
                 {item.selected_goal ? <span>你当前选择的方向</span> : null}
-                <h4>证据缺口</h4>
+                <h4>还需要完成</h4>
                 <ul>
                   {item.evidence_gaps.map((gap) => (
                     <li key={gap}>{gap}</li>
                   ))}
                 </ul>
-                <h4>合成因素</h4>
+                <h4>参考因素</h4>
                 <ul>
                   {item.factors.map((factor, index) => (
                     <li key={`${item.path}-factor-${index}`}>
@@ -449,9 +450,7 @@ export function ReadinessPanel() {
       ) : null}
 
       <aside className="notice">
-        5B 的真实市场研究已独立接入，但不会自动改写本页的 5A
-        合成比较。4B Runner 与 5C 本地就业实验已实现；真实动作仍必须逐项满足
-        verified、retained、外部真人评审和同范围市场复核，基础设施验证不会被当成个人能力。
+        这里使用模拟数据，市场研究不会自动改变比较结果。记录求职行动前，还要通过练习和复测，并完成真人评审与市场核实。
       </aside>
     </section>
   );

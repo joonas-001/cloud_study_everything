@@ -42,21 +42,21 @@ export function readinessStatusCopy(status: string): {
     },
     review_required: {
       title: "需要先复核",
-      description: "证据标记或合成快照状态阻断了本次比较。",
+      description: "请先确认练习结果和模拟数据，再进行比较。",
     },
     comparison_ready: {
-      title: "可以进行本地合成比较",
-      description: "仅允许使用显著标记的合成夹具，不代表真实市场需求。",
+      title: "可以用模拟数据比较",
+      description: "以下结果基于模拟数据，不代表真实市场需求。",
     },
     experiment_ready: {
-      title: "实验门禁状态",
-      description: "5A 不允许真实用户进入此状态。",
+      title: "暂不可用",
+      description: "暂时无法进行比较。",
     },
   };
   return (
     values[status] ?? {
       title: "未知状态",
-      description: "当前结果无法解释，请保留记录并检查契约。",
+      description: "暂时读不到比较结果，请稍后重试。",
     }
   );
 }

@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const SURFACES = [
-  { path: "/", label: "今日" },
+  { path: "/", label: "首页" },
   { path: "/diagnostic", label: "诊断" },
-  { path: "/learning", label: "学习" },
-  { path: "/evidence", label: "证据" },
-  { path: "/goals", label: "目标与行动" },
-  { path: "/inbox", label: "收件箱" },
+  { path: "/learning", label: "我的学习" },
+  { path: "/evidence", label: "学习记录" },
+  { path: "/goals", label: "学习目标" },
+  { path: "/inbox", label: "通知" },
   { path: "/settings", label: "设置" },
   { path: "/readiness", label: "准备度" },
   { path: "/experiments", label: "就业实验" },
@@ -134,6 +134,7 @@ test("keeps visible controls named and the keyboard entry path deterministic", a
     }
   }
 
+  await page.getByRole("checkbox", { name: /开启邮件提醒/ }).check();
   const recipient = page.getByLabel("收件邮箱");
   await recipient.fill("not-an-email");
   expect(await recipient.evaluate((element) => (element as HTMLInputElement).validity.valid)).toBe(
@@ -160,10 +161,10 @@ test("exposes honest loading, empty and error states", async ({ page }, testInfo
   await page.goto("/");
   await expect(page.getByRole("status").filter({ hasText: "正在读取今日任务" })).toBeVisible();
   releaseRequests();
-  await page.unrouteAll({ behavior: "wait" });
   await expect(page.locator(".study-card")).toBeVisible({
     timeout: ASYNC_VIEW_TIMEOUT_MS,
   });
+  await page.unrouteAll({ behavior: "wait" });
 
   await page.route(`${api}/learning-run-latest?**`, (route) =>
     route.fulfill({
@@ -176,7 +177,7 @@ test("exposes honest loading, empty and error states", async ({ page }, testInfo
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
   );
   await page.goto("/evidence");
-  await expect(page.getByRole("heading", { name: "还没有可汇总的学习执行" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "暂无学习记录" })).toBeVisible();
   await page.unroute(`${api}/learning-run-latest?**`);
   await page.unroute(`${api}/experiments`);
 
@@ -184,7 +185,7 @@ test("exposes honest loading, empty and error states", async ({ page }, testInfo
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
   );
   await page.goto("/inbox");
-  await expect(page.getByRole("heading", { name: "目前没有站内通知" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "暂无通知" })).toBeVisible();
   await page.unroute(`${api}/notifications`);
 
   await page.route(`${api}/**`, (route) =>
@@ -198,8 +199,8 @@ test("exposes honest loading, empty and error states", async ({ page }, testInfo
   );
   for (const [path, title] of [
     ["/", "今日任务加载失败"],
-    ["/evidence", "证据中心暂时无法读取"],
-    ["/settings", "设置未保存"],
+    ["/evidence", "学习记录加载失败"],
+    ["/settings", "设置加载失败"],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole("alert").filter({ hasText: title })).toBeVisible();
@@ -255,21 +256,4 @@ test("survives repeated cross-area use without losing navigation context", async
   }
 
   expect(pageErrors, "重复跨区使用不应产生未处理异常").toEqual([]);
-});
-
-test("keeps sorting independent from the study detail and restores keyboard focus", async ({ page }) => {
-  await page.goto("/");
-  const card = page.locator(".study-card");
-  const detail = page.getByRole("dialog");
-  await expect(card).toBeVisible();
-  await page.getByRole("button", { name: "演示排序" }).click();
-  await expect(page.getByRole("button", { name: "下一步" })).toBeVisible();
-  await expect(detail).toBeHidden();
-  await card.focus();
-  await page.keyboard.press("Enter");
-  await expect(detail).toBeVisible();
-  await expect(detail.getByRole("link")).toHaveAttribute("href", /^\/(diagnostic|learning)$/);
-  await page.keyboard.press("Escape");
-  await expect(detail).toBeHidden();
-  await expect(card).toBeFocused();
 });

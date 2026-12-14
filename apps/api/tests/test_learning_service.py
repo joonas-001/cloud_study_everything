@@ -76,7 +76,10 @@ class FakeMailSender:
     ) -> None:
         assert preference.credential_reference == "cloud-study/email/smtp"
         assert secret == FAKE_SMTP_SECRET
-        assert "本地云奕学" in body
+        if subject == "云奕学 · 测试邮件":
+            assert body.endswith("你的邮箱可以接收云奕学提醒。")
+        else:
+            assert body.endswith("进入「通知」查看详情。")
         self.subjects.append(subject)
 
 
@@ -434,6 +437,8 @@ def test_email_preferences_read_and_archive_cancel_optional_mail(
     )
     assert service.process_outbox()["sent"] == 1
     assert sender.subjects == ["必要通知"]
+    assert service.send_test_email()["email_status"] == "sent"
+    assert sender.subjects[-1] == "云奕学 · 测试邮件"
 
 
 def test_ai_provider_capabilities_and_credentials_stay_out_of_sqlite_and_logs(

@@ -876,10 +876,37 @@ export function redactMarketResearchSource(
 
 export function messageForError(error: unknown): string {
   if (error instanceof ApiError) {
-    return error.message;
+    const messages: Record<string, string> = {
+      planning_proposal_not_saved: "请先保存学习计划，再开始学习。",
+      nonterminal_learning_run_exists: "还有一份计划正在学习，刷新后可继续。",
+      historical_plan_confirmation_required: "这是旧计划，请确认是否继续使用。",
+      learning_run_read_only: "这次学习只能查看，无法再提交答案。",
+      learning_run_paused: "请先继续学习，再提交答案。",
+      learning_activity_not_available: "当前任务已变化，请刷新后查看下一项。",
+      invalid_available_minutes: "请填写 15 到 480 分钟之间的学习时间。",
+      daily_overtime_confirmation_required: "超过 2 小时，请确认学习时间并填写原因。",
+      invalid_pause_reason: "请填写暂停原因，最多 500 个字。",
+      required_submission_field_missing: "还有内容没填，请检查后再提交。",
+      invalid_submission_field_length: "回答长度不符合要求，请对照输入框旁的字数修改。",
+      invalid_submission_choice: "请从列表中选择一个答案。",
+      correction_must_target_latest_attempt: "这道题有更新的答案，请刷新后再修改。",
+      runner_busy: "上一段代码还在运行，请稍后再试。",
+      runner_requires_latest_attempt: "只能运行最近保存的代码，请刷新后再试。",
+      runner_task_unavailable: "这道题暂时无法运行代码。",
+      remote_runner_disabled: "服务器没有开启代码运行功能。",
+      independent_review_relationship_required: "请填写评价人和你的关系。",
+      independent_review_future_dated: "评价时间不能晚于现在。",
+      review_task_not_available: "暂时不能开始这项复习，请查看复习安排。",
+      invalid_email_delay: "发送延迟请填写 0 到 1440 之间的分钟数。",
+      invalid_smtp_security: "请选择 STARTTLS 或 SSL 加密方式。",
+      email_configuration_incomplete: "请补全收发邮箱、发件服务器、端口、用户名和密码。",
+      credential_store_unavailable: "无法访问保存密码的位置，请检查凭据管理器后重试。",
+      notification_not_found: "找不到这条通知，请刷新通知列表。",
+    };
+    return messages[error.code] ?? error.message;
   }
   if (error instanceof TypeError) {
-    return "无法连接 API。请检查当前网络与应用服务后重试。";
+    return "连接失败，请检查网络和服务是否正常后重试。";
   }
   return "发生未知错误，请稍后重试。";
 }

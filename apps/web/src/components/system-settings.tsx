@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
+import { testEmailFeedback } from "@/lib/inbox";
 import { IssueReportPanel } from "@/components/issue-report-panel";
 import { StatusMessage } from "@/components/status-message";
 import type {
@@ -50,6 +51,22 @@ const emptyEmailForm: EmailForm = {
   smtpPassword: "",
 };
 
+function emailFields(nextPreferences: Awaited<ReturnType<typeof getNotificationPreferences>>): EmailForm {
+  return {
+    emailEnabled: nextPreferences.email_enabled,
+    emailActionRequired: nextPreferences.email_action_required,
+    emailWarning: nextPreferences.email_warning,
+    emailDelayMinutes: nextPreferences.email_delay_minutes,
+    recipientEmail: nextPreferences.recipient_email ?? "",
+    senderEmail: nextPreferences.sender_email ?? "",
+    smtpHost: nextPreferences.smtp_host ?? "",
+    smtpPort: nextPreferences.smtp_port ?? 587,
+    smtpUsername: nextPreferences.smtp_username ?? "",
+    smtpSecurity: nextPreferences.smtp_security,
+    smtpPassword: "",
+  };
+}
+
 export function SystemSettings() {
   const [deployment, setDeployment] =
     useState<DeploymentStatusResponse | null>(null);
@@ -59,6 +76,7 @@ export function SystemSettings() {
   const [profiles, setProfiles] = useState<
     Array<AiProviderProfileResponse>
   >([]);
+  const [emailChanged, setEmailChanged] = useState(false);
   const [emailForm, setEmailForm] = useState<EmailForm>(emptyEmailForm);
   const [providerId, setProviderId] = useState("local-deterministic");
   const [modelId, setModelId] = useState("");
@@ -67,6 +85,8 @@ export function SystemSettings() {
   const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [action, setAction] = useState<"load" | "email" | "test" | "model">("load");
+  const [tone, setTone] = useState<"success" | "info" | "warning" | "error">("success");
   const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
@@ -85,19 +105,7 @@ export function SystemSettings() {
         setPreferences(nextPreferences);
         setProviders(nextProviders);
         setProfiles(nextProfiles);
-        setEmailForm({
-          emailEnabled: nextPreferences.email_enabled,
-          emailActionRequired: nextPreferences.email_action_required,
-          emailWarning: nextPreferences.email_warning,
-          emailDelayMinutes: nextPreferences.email_delay_minutes,
-          recipientEmail: nextPreferences.recipient_email ?? "",
-          senderEmail: nextPreferences.sender_email ?? "",
-          smtpHost: nextPreferences.smtp_host ?? "",
-          smtpPort: nextPreferences.smtp_port ?? 587,
-          smtpUsername: nextPreferences.smtp_username ?? "",
-          smtpSecurity: nextPreferences.smtp_security,
-          smtpPassword: "",
-        });
+        setEmailForm(emailFields(nextPreferences));
       })
       .catch((reason: unknown) => {
         if (active) {
@@ -114,7 +122,9 @@ export function SystemSettings() {
     };
   }, []);
 
-  async function run(action: () => Promise<void>) {
+  async function run(kind: "email" | "test" | "model", action: () => Promise<void>) {
+    setAction(kind);
+    setTone("success");
     setBusy(true);
     setError(null);
     setStatus(null);
@@ -129,34 +139,36 @@ export function SystemSettings() {
 
   function saveEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void run(async () => {
+    void run("email", async () => {
+      const fields = !emailForm.emailEnabled && preferences
+        ? { ...emailFields(preferences), emailEnabled: false }
+        : emailForm;
       const updated = await updateNotificationPreferences({
-        email_enabled: emailForm.emailEnabled,
-        email_action_required: emailForm.emailActionRequired,
-        email_warning: emailForm.emailWarning,
-        email_delay_minutes: emailForm.emailDelayMinutes,
-        recipient_email: emailForm.recipientEmail || null,
-        sender_email: emailForm.senderEmail || null,
-        smtp_host: emailForm.smtpHost || null,
-        smtp_port: emailForm.smtpPort || null,
-        smtp_username: emailForm.smtpUsername || null,
-        smtp_security: emailForm.smtpSecurity,
-        smtp_password: emailForm.smtpPassword || null,
+        email_enabled: fields.emailEnabled,
+        email_action_required: fields.emailActionRequired,
+        email_warning: fields.emailWarning,
+        email_delay_minutes: fields.emailDelayMinutes,
+        recipient_email: fields.recipientEmail || null,
+        sender_email: fields.senderEmail || null,
+        smtp_host: fields.smtpHost || null,
+        smtp_port: fields.smtpPort || null,
+        smtp_username: fields.smtpUsername || null,
+        smtp_security: fields.smtpSecurity,
+        smtp_password: fields.smtpPassword || null,
       });
       setPreferences(updated);
-      setEmailForm((current) => ({ ...current, smtpPassword: "" }));
-      setStatus("通知与邮件偏好已保存。SMTP 密码不会返回到页面。");
+      setEmailChanged(false);
+      setEmailForm(emailFields(updated));
+      setStatus("邮件设置已保存。");
     });
   }
 
   function testEmail() {
-    void run(async () => {
+    void run("test", async () => {
       const notification = await sendTestEmail();
-      setStatus(
-        notification.email_status === "sent"
-          ? "测试邮件已发送。"
-          : `测试邮件状态：${notification.email_status ?? "未进入邮件队列"}`,
-      );
+      const feedback = testEmailFeedback(notification.email_status);
+      setTone(feedback.tone);
+      setStatus(feedback.text);
     });
   }
 
@@ -171,7 +183,7 @@ export function SystemSettings() {
 
   function saveProviderProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void run(async () => {
+    void run("model", async () => {
       const created = await createAiProviderProfile({
         provider_id: providerId,
         display_name: profileName,
@@ -185,71 +197,27 @@ export function SystemSettings() {
       setStatus(
         created.executable
           ? created.provider_id === "deepseek"
-            ? "DeepSeek 档案已创建。只有逐次确认并通过费用门禁后才会调用。"
-            : "本地供应商档案已创建。"
-          : "真实供应商档案已保存，但接口仍被禁用，不会产生 API 请求。",
+            ? "DeepSeek 设置已保存。"
+            : "本地模型设置已保存。"
+          : "设置已保存。该服务暂不可用，不会发送请求。",
       );
     });
   }
 
   return (
     <div className="settings-layout">
-      {error ? (
-        <StatusMessage tone="error" title="设置未保存">
-          {error}
-        </StatusMessage>
-      ) : null}
-      {status ? (
-        <StatusMessage tone="success">{status}</StatusMessage>
-      ) : null}
+      {error && action === "load" && (
+        <StatusMessage tone="error" title="设置加载失败">{error} 请刷新页面。</StatusMessage>
+      )}
 
-      <section className="panel settings-section">
+      <section className="panel settings-section" id="email">
         <header>
-          <span className="eyebrow">Deployment boundary</span>
-          <h2>当前运行与访问边界</h2>
+          <h2>邮件提醒</h2>
           <p>
-            {deployment?.mode === "private_preview"
-              ? "新加坡单实例私有预发布：仅 Microsoft 所有者白名单可访问，注册关闭。"
-              : "本地验证模式：网站仅由当前电脑提供服务，不包含互联网身份验证。"}
+            关闭邮件提醒后，你仍能在“通知”里查看所有消息。
           </p>
         </header>
-        {deployment ? (
-          <div className="provider-cards">
-            <article>
-              <div>
-                <strong>
-                  {deployment.mode === "private_preview" ? "私有预发布" : "本地验证"}
-                </strong>
-                <span>
-                  {deployment.authentication_required ? "身份必需" : "无登录"}
-                </span>
-              </div>
-              <p>
-                区域：{deployment.region ?? "本机"} · 数据：SQLite · 月度硬上限：
-                {deployment.monthly_budget_cny
-                  ? `¥${deployment.monthly_budget_cny}`
-                  : "不适用"}
-              </p>
-              <small>
-                远程 Runner：{deployment.remote_runner_enabled ? "启用" : "禁用"} ·
-                外部调用：{deployment.external_calls_enabled ? "启用" : "禁用"}
-              </small>
-            </article>
-          </div>
-        ) : null}
-      </section>
-
-      <IssueReportPanel />
-
-      <section className="panel settings-section">
-        <header>
-          <span className="eyebrow">Notification preferences</span>
-          <h2>站内通知与可选邮件</h2>
-          <p>
-            站内通知始终保留。必要邮件立即发送；需要处理和异常警告按偏好延迟，若提前在站内阅读则取消邮件。
-          </p>
-        </header>
-        <form className="settings-form" aria-busy={busy} onSubmit={saveEmail}>
+        <form className="settings-form" aria-busy={busy} onChange={() => { setEmailChanged(true); setStatus(null); }} onSubmit={saveEmail}>
           <label className="checkbox-row">
             <input
               type="checkbox"
@@ -263,193 +231,203 @@ export function SystemSettings() {
               }
             />
             <span>
-              <strong>启用真实邮件通道</strong>
-              <small>只在网站运行时处理，不创建后台常驻服务。</small>
+              <strong>开启邮件提醒</strong>
+              <small>仅在网站运行时发送邮件。</small>
             </span>
           </label>
-          <div className="form-grid">
-            <label>
-              收件邮箱
-              <input
-                type="email"
-                value={emailForm.recipientEmail}
-                disabled={busy}
-                onChange={(event) =>
-                  setEmailForm({
-                    ...emailForm,
-                    recipientEmail: event.target.value,
-                  })
-                }
-              />
-            </label>
-            <label>
-              发件邮箱
-              <input
-                type="email"
-                value={emailForm.senderEmail}
-                disabled={busy}
-                onChange={(event) =>
-                  setEmailForm({
-                    ...emailForm,
-                    senderEmail: event.target.value,
-                  })
-                }
-              />
-            </label>
-            <label>
-              SMTP 主机
-              <input
-                value={emailForm.smtpHost}
-                disabled={busy}
-                onChange={(event) =>
-                  setEmailForm({ ...emailForm, smtpHost: event.target.value })
-                }
-              />
-            </label>
-            <label>
-              SMTP 端口
-              <input
-                type="number"
-                min={1}
-                max={65535}
-                value={emailForm.smtpPort}
-                disabled={busy}
-                onChange={(event) =>
-                  setEmailForm({
-                    ...emailForm,
-                    smtpPort: Number(event.target.value),
-                  })
-                }
-              />
-            </label>
-            <label>
-              SMTP 用户名
-              <input
-                value={emailForm.smtpUsername}
-                disabled={busy}
-                onChange={(event) =>
-                  setEmailForm({
-                    ...emailForm,
-                    smtpUsername: event.target.value,
-                  })
-                }
-              />
-            </label>
-            <label>
-              连接安全
-              <select
-                value={emailForm.smtpSecurity}
-                disabled={busy}
-                onChange={(event) =>
-                  setEmailForm({
-                    ...emailForm,
-                    smtpSecurity: event.target.value as "starttls" | "ssl",
-                  })
-                }
-              >
-                <option value="starttls">STARTTLS</option>
-                <option value="ssl">SSL/TLS</option>
-              </select>
-            </label>
-            <label>
-              SMTP 密码或应用专用密码
-              <input
-                type="password"
-                value={emailForm.smtpPassword}
-                disabled={busy}
-                aria-describedby="smtp-password-hint"
-                placeholder={
-                  preferences?.credential_reference
-                    ? "已保存；留空表示不替换"
-                    : deployment?.mode === "private_preview"
-                      ? "私有预发布凭据由主机只读挂载"
-                      : "保存在 Windows 凭据管理器"
-                }
-                onChange={(event) =>
-                  setEmailForm({
-                    ...emailForm,
-                    smtpPassword: event.target.value,
-                  })
-                }
-              />
-              <small className="field-hint" id="smtp-password-hint">
-                {preferences?.credential_reference
-                  ? "已保存凭据引用；留空不会替换现有密码。"
-                  : deployment?.mode === "private_preview"
-                    ? "私有预发布凭据由主机只读挂载，不会返回页面。"
-                    : "本地阶段保存到 Windows 凭据管理器，不写入 SQLite 或日志。"}
-              </small>
-            </label>
-            <label>
-              延迟分钟
-              <input
-                type="number"
-                min={0}
-                max={1440}
-                value={emailForm.emailDelayMinutes}
-                disabled={busy}
-                onChange={(event) =>
-                  setEmailForm({
-                    ...emailForm,
-                    emailDelayMinutes: Number(event.target.value),
-                  })
-                }
-              />
-            </label>
-          </div>
-          <div className="preference-options">
-            <label className="checkbox-row">
-              <input
-                type="checkbox"
-                checked={emailForm.emailActionRequired}
-                disabled={busy}
-                onChange={(event) =>
-                  setEmailForm({
-                    ...emailForm,
-                    emailActionRequired: event.target.checked,
-                  })
-                }
-              />
-              需要处理的通知可以发邮件
-            </label>
-            <label className="checkbox-row">
-              <input
-                type="checkbox"
-                checked={emailForm.emailWarning}
-                disabled={busy}
-                onChange={(event) =>
-                  setEmailForm({
-                    ...emailForm,
-                    emailWarning: event.target.checked,
-                  })
-                }
-              />
-              异常警告可以发邮件
-            </label>
-          </div>
+          {emailForm.emailEnabled && (
+            <>
+              <p className="field-hint">重要通知立即发送。其他提醒会延迟发送，期间已读的消息不再发邮件。</p>
+              <div className="form-grid">
+                <label>
+                  收件邮箱
+                  <input
+                    type="email"
+                    value={emailForm.recipientEmail}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setEmailForm({
+                        ...emailForm,
+                        recipientEmail: event.target.value,
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  发件邮箱
+                  <input
+                    type="email"
+                    value={emailForm.senderEmail}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setEmailForm({
+                        ...emailForm,
+                        senderEmail: event.target.value,
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  发件服务器（SMTP）
+                  <input
+                    value={emailForm.smtpHost}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setEmailForm({ ...emailForm, smtpHost: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  SMTP 端口
+                  <input
+                    type="number"
+                    min={1}
+                    max={65535}
+                    value={emailForm.smtpPort}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setEmailForm({
+                        ...emailForm,
+                        smtpPort: Number(event.target.value),
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  SMTP 用户名
+                  <input
+                    value={emailForm.smtpUsername}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setEmailForm({
+                        ...emailForm,
+                        smtpUsername: event.target.value,
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  加密方式
+                  <select
+                    value={emailForm.smtpSecurity}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setEmailForm({
+                        ...emailForm,
+                        smtpSecurity: event.target.value as "starttls" | "ssl",
+                      })
+                    }
+                  >
+                    <option value="starttls">STARTTLS</option>
+                    <option value="ssl">SSL/TLS</option>
+                  </select>
+                </label>
+                <label>
+                  SMTP 密码或应用专用密码
+                  <input
+                    type="password"
+                    value={emailForm.smtpPassword}
+                    disabled={busy}
+                    aria-describedby="smtp-password-hint"
+                    placeholder={
+                      preferences?.credential_reference
+                        ? "留空保留原密码"
+                        : deployment?.mode === "private_preview"
+                          ? "由服务器管理"
+                          : "保存在 Windows 凭据管理器"
+                    }
+                    onChange={(event) =>
+                      setEmailForm({
+                        ...emailForm,
+                        smtpPassword: event.target.value,
+                      })
+                    }
+                  />
+                  <small className="field-hint" id="smtp-password-hint">
+                    {preferences?.credential_reference
+                      ? "已保存密码。仅在更换密码时填写。"
+                      : deployment?.mode === "private_preview"
+                        ? "密码由服务器管理，页面不会显示密码。"
+                        : "密码保存在本机的 Windows 凭据管理器中。"}
+                  </small>
+                </label>
+                <label>
+                  未读多久后发邮件（分钟）
+                  <input
+                    type="number"
+                    min={0}
+                    max={1440}
+                    value={emailForm.emailDelayMinutes}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setEmailForm({
+                        ...emailForm,
+                        emailDelayMinutes: Number(event.target.value),
+                      })
+                    }
+                  />
+                </label>
+              </div>
+              <div className="preference-options">
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={emailForm.emailActionRequired}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setEmailForm({
+                        ...emailForm,
+                        emailActionRequired: event.target.checked,
+                      })
+                    }
+                  />
+                  提醒我处理待办事项
+                </label>
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={emailForm.emailWarning}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setEmailForm({
+                        ...emailForm,
+                        emailWarning: event.target.checked,
+                      })
+                    }
+                  />
+                  系统异常时提醒我
+                </label>
+              </div>
+            </>
+          )}
           <div className="answer-actions">
-            <button className="primary-button" type="submit" disabled={busy}>
-              保存邮件设置
+            <button className="primary-button" type="submit" disabled={busy || !preferences}>
+              {busy && action === "email" ? "保存中…" : "保存邮件设置"}
             </button>
-            <button
+            {emailForm.emailEnabled && <button
               className="text-button"
               type="button"
-              disabled={busy || !preferences?.email_enabled}
+              disabled={busy || emailChanged || !preferences?.email_enabled}
               onClick={testEmail}
             >
-              发送最小测试邮件
-            </button>
+              {busy && action === "test" ? "发送中…" : "发送测试邮件"}
+            </button>}
           </div>
+          {emailForm.emailEnabled && emailChanged && <small>请先保存设置，再发送测试邮件。</small>}
+          {(action === "email" || action === "test") && (error || status) && (
+            <StatusMessage tone={error ? "error" : tone}
+              title={error ? (action === "test" ? "测试邮件发送失败" : "邮件设置未保存") : undefined}>
+              {error || status}
+            </StatusMessage>
+          )}
         </form>
       </section>
 
       <section className="panel settings-section">
         <header>
-          <span className="eyebrow">Provider profiles</span>
-          <h2>AI 供应商档案</h2>
+          <h2>AI 服务</h2>
           <p>
-            每家供应商保持独立适配器。5B 只启用 DeepSeek 官方
-            deepseek-v4-flash；其他外部供应商仍不可执行。
+            目前仅支持调用 DeepSeek 的 deepseek-v4-flash。每次调用前都会检查费用并征求你的确认。
           </p>
         </header>
 
@@ -458,13 +436,13 @@ export function SystemSettings() {
             <article key={provider.id}>
               <div>
                 <strong>{provider.display_name}</strong>
-                <span>{provider.executable ? "可执行" : "仅接口"}</span>
+                <span>{provider.executable ? "可用" : "暂不可用"}</span>
               </div>
               <p>{provider.status_note}</p>
               <small>
                 {provider.models.length
                   ? `模型：${provider.models.join("、")}`
-                  : "首批模型尚未确认"}
+                  : "暂无可用模型"}
               </small>
             </article>
           ))}
@@ -491,7 +469,7 @@ export function SystemSettings() {
               </select>
             </label>
             <label>
-              档案名称
+              配置名称
               <input
                 value={profileName}
                 disabled={busy}
@@ -509,7 +487,7 @@ export function SystemSettings() {
                 }
                 onChange={(event) => setModelId(event.target.value)}
               >
-                <option value="">不锁定远程模型</option>
+                <option value="">不指定模型</option>
                 {(
                   providers.find((provider) => provider.id === providerId)
                     ?.models ?? []
@@ -538,26 +516,31 @@ export function SystemSettings() {
                 aria-describedby="provider-api-key-hint"
                 placeholder={
                   deployment?.mode === "private_preview"
-                    ? "私有预发布凭据由主机只读挂载"
-                    : "保存到 Windows 凭据管理器"
+                    ? "由服务器管理"
+                    : "输入 API 密钥"
                 }
                 onChange={(event) => setApiKey(event.target.value)}
               />
               <small className="field-hint" id="provider-api-key-hint">
                 {providerId === "deepseek"
-                  ? "DeepSeek 档案需要密钥；保存后页面只保留不可直接调用的凭据引用。"
-                  : "本地确定性供应商不需要 API 密钥。"}
+                  ? "请填写 DeepSeek API 密钥。保存后不会显示密钥原文。"
+                  : "本地模式无需密钥。"}
               </small>
             </label>
           </div>
           <button className="primary-button" type="submit" disabled={busy}>
-            保存供应商档案
+            保存 AI 设置
           </button>
         </form>
 
+        {action === "model" && (error || status) && (
+          <StatusMessage tone={error ? "error" : tone} title={error ? "AI 设置未保存" : undefined}>
+            {error || status}
+          </StatusMessage>
+        )}
         {profiles.length ? (
           <div className="saved-profiles">
-            <h3>已保存档案</h3>
+            <h3>已保存的配置</h3>
             {profiles.map((profile) => (
               <article key={profile.id}>
                 <div>
@@ -567,14 +550,53 @@ export function SystemSettings() {
                 <p>{profile.status_note}</p>
                 <small>
                   {profile.model_id ? `模型：${profile.model_id} · ` : ""}
-                  凭据：
-                  {profile.credential_reference ? "已保存引用" : "不需要或未配置"}
+                  密钥：
+                  {profile.credential_reference ? "已保存" : "无"}
                 </small>
               </article>
             ))}
           </div>
         ) : null}
       </section>
+      <section className="panel settings-section">
+        <header>
+          <h2>运行环境</h2>
+          <p>
+            {deployment?.mode === "private_preview"
+              ? "新加坡单实例私有预发布：仅 Microsoft 所有者白名单可访问，注册关闭。"
+              : "网站在本机运行，无需登录。"}
+          </p>
+        </header>
+        {deployment ? (
+          <div className="provider-cards">
+            <article>
+              <div>
+                <strong>
+                  {deployment.mode === "private_preview" ? "私有预发布" : "本地验证"}
+                </strong>
+                <span>
+                  {deployment.authentication_required ? "需要登录" : "无需登录"}
+                </span>
+              </div>
+              <p>
+                区域：{deployment.region ?? "本机"} · 数据：SQLite · 每月费用上限：
+                {deployment.monthly_budget_cny
+                  ? `¥${deployment.monthly_budget_cny}`
+                  : "不适用"}
+              </p>
+              <small>
+                远程 Runner：{deployment.remote_runner_enabled ? "启用" : "禁用"} ·
+                外部调用：{deployment.external_calls_enabled ? "启用" : "禁用"}
+              </small>
+            </article>
+          </div>
+        ) : null}
+      </section>
+
+
+
+      <IssueReportPanel />
+
     </div>
   );
 }

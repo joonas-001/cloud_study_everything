@@ -2,17 +2,32 @@
 
 [English](README.md) · **简体中文** · [仓库首页中文区](README.md#云奕学)
 
+<p align="center"><img src="apps/web/public/yunyixue.svg" width="106" alt="云奕学 · Yunyixue" /></p>
+
+<h2 align="center">让学习不再枯燥</h2>
+
+<p align="center">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-172341?style=flat-square&amp;logo=nextdotjs" />
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-087E78?style=flat-square&amp;logo=fastapi&amp;logoColor=white" />
+  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-3558B4?style=flat-square&amp;logo=sqlite&amp;logoColor=white" />
+  <a href="LICENSE.md"><img alt="PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/PolyForm-Noncommercial-5157BF?style=flat-square" /></a>
+</p>
+
+<p align="center"><a href="#快速开始">🚀 快速开始</a> &nbsp; · &nbsp; <a href="docs/README.md">📚 文档</a> &nbsp; · &nbsp; <a href="docs/project-status.md">🗺️ 项目进度</a> &nbsp; · &nbsp; <a href="docs/contributing/reporting-issues.md">💬 反馈</a> &nbsp; · &nbsp; <a href="SECURITY.zh-CN.md">🔒 安全</a></p>
+
+![新版首页预览 · 使用示例数据](docs/assets/homepage.png)
+
+<p align="center"><sub>新版首页预览 · 使用示例数据</sub></p>
+
 云奕学是一个本地优先的 AI 技能学习平台。目前仅供项目所有者使用，首个技能包是算法。
 
 从编程与数学基础诊断开始，按计划学习、练习和复习。系统保存练习结果、纠错记录和复测证据，按具体能力展示进展。算法练习以 C++ 为主，也支持 Python。
 
-[本地开发](docs/contributing/local-development.md) · [文档索引](docs/README.md) · [项目状态](docs/project-status.md) · [报告问题](docs/contributing/reporting-issues.md) · [安全政策](SECURITY.zh-CN.md) · [许可证](LICENSE.zh-CN.md)
-
 ## 当前可用
 
-- **诊断与学习**：完成本地诊断，保存学习计划，跟进任务、纠错和复习。
-- **代码练习**：通过配置好的隔离 Runner 运行 C++ 和 Python 练习。测试通过和延迟复测分别提供对应任务范围的证据。
-- **目标准备度**：按考试、纯学习或职业等目标查看能力缺口。就业、接单和产品化的市场对比提供合成示例。
+- **🧭 诊断与学习**：完成本地诊断，保存学习计划，跟进任务、纠错和复习。
+- **💻 代码练习**：通过配置好的隔离 Runner 运行 C++ 和 Python 练习。测试通过和延迟复测分别提供对应任务范围的证据。
+- **🎯 目标准备度**：按考试、纯学习或职业等目标查看能力缺口。就业、接单和产品化的市场对比提供合成示例。
 
 默认学习入口为 `algorithm@0.2.2`。`0.3.0` 已完成技术验收，入口仍关闭。当前部署面向单用户私有使用。[查看里程碑状态](docs/project-status.md)
 

@@ -1,6 +1,8 @@
 "use client";
 
-import { StudyFlow } from "./study-flow";
+import { lessonTitle } from "./lesson";
+
+import { currentTask, demoFor } from "@/lib/study-demo";
 import Link, { useLinkStatus } from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -37,18 +39,18 @@ type TodayData = {
 };
 
 const completionRuleLabels: Record<LearningActivityResponse["completion_rule"], string> = {
-  confirmation: "确认完成来源支持的学习",
-  valid_submission: "提交满足结构要求的回答；不据此声称内容正确",
-  deterministic_pass: "通过检查，或提交能通过检查的纠错",
+  confirmation: "看完讲解后，确认学完这一节",
+  valid_submission: "按要求填写回答。系统只检查格式，不判断对错。",
+  deterministic_pass: "答对这道题，答错后可以修改",
   runner_pass: "在隔离环境中通过全部测试",
 };
 
 const runStatusLabels: Record<LearningRunResponse["status"], string> = {
-  active: "学习执行中",
-  paused: "学习执行已暂停（不算失败）",
-  retention_pending: "等待保持复习",
-  completed: "本次流程已完成（不等于掌握）",
-  ended: "本次执行已结束",
+  active: "正在学习",
+  paused: "学习已暂停",
+  retention_pending: "等待复习",
+  completed: "本次学习已完成",
+  ended: "本次学习已结束",
 };
 
 function TaskLinkText({ label }: { label: string }) {
@@ -79,28 +81,83 @@ function sortingFrames() {
 
 const frames = sortingFrames();
 
-function SortDemo() {
+const labels = {
+  sort: ["演示排序", "选择排序"],
+  array: ["演示遍历", "数组遍历"],
+  links: ["访问节点", "链表遍历"],
+  growth: ["增大规模", "增长率"],
+  maximum: ["查最大值", "最大值与下标"],
+};
+
+function StudyDemo({ mode }: { mode: ReturnType<typeof demoFor> }) {
   const [step, setStep] = useState(0);
-  const sorted = step === frames.length - 1;
+  const sweep = useRef<HTMLSpanElement>(null);
+  const last = { sort: frames.length - 1, array: bars.length, maximum: bars.length, links: 4, growth: 4 }[mode];
+  const done = step === last;
+  const label = done ? "重新演示" : step ? "下一步" : labels[mode][0];
+  const max = Math.max(...bars.slice(0, step));
+  const index = mode === "maximum" ? bars.indexOf(max) : step - 1;
+  const n = 2 ** (step + 1);
+  const growth = [step + 1, n, n * n];
+  const caption = !step ? labels[mode][1]
+    : mode === "sort" ? (done ? "排序完成" : "选择排序")
+    : mode === "growth" ? "n = " + n
+    : mode === "links" ? (done ? "到达尾节点" : "访问节点 " + step)
+    : mode === "maximum" ? "最大值 " + max + " · 下标 " + index
+    : "下标 " + index + " · 值 " + bars[index];
+
+  function advance() {
+    setStep(value => (value + 1) % (last + 1));
+    const layer = sweep.current;
+    if (!layer || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    layer.getAnimations().forEach(animation => animation.cancel());
+    layer.animate([
+      { transform: "scaleX(0)", offset: 0, easing: "cubic-bezier(.45,0,.25,1)" },
+      { transform: "scaleX(1)", offset: .38, easing: "ease-in-out" },
+      { transform: "scaleX(0)", offset: 1 },
+    ], { duration: 940 });
+  }
+
   return (
-    <figure className="sort-demo" aria-label="选择排序示例">
-      <div className="sort-bars" aria-hidden="true">
-        {bars.map(value => (
-          <span key={value} style={{
-            backgroundColor: colors[value - 1],
-            height: (value * 12 + 16) + "%",
-            transform: "translateX(" + frames[step].indexOf(value) * 125 + "%)",
-          }}>{value}</span>
-        ))}
-      </div>
+    <figure className="sort-demo" aria-label={labels[mode][1] + "示例"}>
+      {mode === "growth" ? (
+        <div className="sort-bars growth-bars">
+          {growth.map((value, i) => (
+            <div key={i}>
+              <b>{value}</b>
+              <i style={{ height: (value / (n * n) * 60) + "%", background: colors[i + 3] }} />
+              <span>{["log₂ n", "n", "n²"][i]}</span>
+            </div>
+          ))}
+        </div>
+      ) : mode === "links" ? (
+        <div className="sort-bars chain-demo">
+          {bars.slice(0, 4).map((value, i) => (
+            <span key={value} data-active={i === index} style={{ background: colors[value - 1] }}>{value}</span>
+          ))}
+        </div>
+      ) : (
+        <div className="sort-bars" aria-hidden="true">
+          {bars.map((value, i) => (
+            <span key={value} data-dim={mode !== "sort" && step > 0 && i !== index}
+              style={{
+                backgroundColor: colors[value - 1],
+                height: (value * 12 + 16) + "%",
+                transform: "translateX(" + (mode === "sort" ? frames[step].indexOf(value) : i) * 125 + "%)",
+              }}>{value}</span>
+          ))}
+        </div>
+      )}
       <figcaption>
-        <button type="button" onClick={() => setStep(current => (current + 1) % frames.length)}>
-          <span aria-hidden="true">{sorted ? "↺" : "▶"}</span>
-          {sorted ? "重新演示" : step ? "下一步" : "演示排序"}
+        <button type="button" onClick={advance} aria-label={label}
+          onPointerLeave={() => sweep.current?.getAnimations().forEach(animation => animation.cancel())}>
+          <span ref={sweep} className="demo-sweep" aria-hidden="true" />
+          <span aria-hidden="true">{done ? "↺" : "▶"}</span>
+          <span className="demo-label" data-letters={label.length} aria-hidden="true">{label}</span>
         </button>
         <span aria-live="polite" aria-atomic="true">
-          {sorted ? "排序完成" : "选择排序"} · {step} / {frames.length - 1}
-          <span className="visually-hidden">，当前顺序 {frames[step].join("、")}</span>
+          {caption} · {step} / {last}
+          {mode === "sort" && <span className="visually-hidden">，当前顺序 {frames[step].join("、")}</span>}
         </span>
       </figcaption>
     </figure>
@@ -210,7 +267,6 @@ export function TodayDashboard() {
   const { task } = summary;
   return (
     <>
-      <StudyFlow />
       <div className="today-stage">
         <Motto />
         <div className="today-study">
@@ -221,11 +277,11 @@ export function TodayDashboard() {
               const rect = frame.getBoundingClientRect();
               const x = (event.clientX - rect.left) / rect.width;
               const y = (event.clientY - rect.top) / rect.height;
-              frame.style.setProperty("--pitch", (y - .5) * 10 + "deg");
-              frame.style.setProperty("--yaw", (.5 - x) * 12 + "deg");
+              frame.style.setProperty("--pitch", (.5 - y) * 10 + "deg");
+              frame.style.setProperty("--yaw", (x - .5) * 12 + "deg");
             }}>
             <div className="study-face">
-              <SortDemo />
+              {data ? <StudyDemo key={task.activity?.id ?? task.href} mode={demoFor(task.activity)} /> : <div className="sort-demo"><div className="sort-bars" /></div>}
               {error ? (
                 <StatusMessage tone="error" title="今日任务加载失败">
                   <p>{error}</p>
@@ -235,12 +291,12 @@ export function TodayDashboard() {
                   }}>重试</button>
                 </StatusMessage>
               ) : data ? (
-                <button type="button" className="study-card" aria-haspopup="dialog"
-                  onClick={() => dialog.current && changeDetail(dialog.current, true)}>
-                  <strong>{task.title}</strong>
-                  {task.activity && <small>{task.activity.estimated_minutes} 分钟</small>}
-                  <span aria-hidden="true">↗</span>
-                </button>
+                  <button type="button" className="study-card" aria-haspopup="dialog"
+                    onClick={() => dialog.current && changeDetail(dialog.current, true)}>
+                    <strong>{task.title}</strong>
+                    {task.activity && <small>{task.activity.estimated_minutes} 分钟</small>}
+                    <span aria-hidden="true">↗</span>
+                  </button>
               ) : (
                 <div role="status" className="study-placeholder">
                   <span className="visually-hidden">正在读取今日任务和复习……</span>
@@ -252,7 +308,7 @@ export function TodayDashboard() {
             <div className="study-shortcuts">
               <BadgeLink label="复习" count={summary.dueCount} href="/learning"
                 path="M3 10a9 9 0 1 1 1 7M3 4v6h6m3-3v5l3 2" />
-              <BadgeLink label="最近变化" count={unreadNotificationCount(data.notifications)} href="/inbox"
+              <BadgeLink label="通知" count={unreadNotificationCount(data.notifications)} href="/inbox"
                 path="M5 17H3l2-4v-3a7 7 0 0 1 14 0v3l2 4H5m5 3q2 3 4 0" />
             </div>
           )}
@@ -270,7 +326,7 @@ export function TodayDashboard() {
           <>
             <h3>完成标准</h3>
             <p>{completionRuleLabels[task.activity.completion_rule]}</p>
-            {task.activity.reason && <p>{task.activity.reason}</p>}
+
           </>
         )}
         {summary.blockers.length > 0 && (
@@ -289,29 +345,31 @@ function buildTodaySummary(data: TodayData | null) {
     data?.run?.activities.filter((activity) =>
       ["available", "correction_required"].includes(activity.status),
     ) ?? [];
-  const taskActivity = availableActivities[0] ?? null;
+  const taskActivity = data?.run?.status === "paused" ? null : currentTask(data?.run?.id, availableActivities);
   const task = taskActivity
     ? {
-        title: taskActivity.title,
+        title: lessonTitle(taskActivity),
         description:
           taskActivity.status === "correction_required"
-            ? "上次提交需要追加纠错；原尝试与修正都会保留。"
-            : taskActivity.prompt,
+            ? "请修改上次的答案。原答案和修改记录都会保留。"
+            : taskActivity.type === "study" ? "先看动画和例子，再动手练习。" : taskActivity.prompt,
         activity: taskActivity,
         href: "/learning",
         linkLabel: taskActivity.status === "correction_required" ? "继续纠错" : "继续学习",
       }
+    : data?.run?.status === "paused"
+      ? { title: "学习已暂停", description: "进度已保留，可以从上次停下的地方继续。", activity: null, href: "/learning", linkLabel: "查看学习进度" }
     : data?.run?.status === "retention_pending"
       ? {
           title: "等待下次复习",
           description: "首轮任务已做完。到了复习时间，这里会出现下一项任务。",
           activity: null,
           href: "/learning",
-          linkLabel: "查看学习执行",
+          linkLabel: "查看学习进度",
         }
       : !data?.diagnostic
         ? {
-            title: "先完成算法技能诊断",
+            title: "测一测算法基础",
             description: "先做几个小题，看看哪些已经会了，哪些还需要练。",
             activity: null,
             href: "/diagnostic",
@@ -319,20 +377,20 @@ function buildTodaySummary(data: TodayData | null) {
           }
         : !data.proposal
           ? {
-              title: "根据诊断生成规划预览",
-              description: "诊断已保存。先看系统给出的任务和顺序，再决定是否开始。",
+              title: "制定学习计划",
+              description: "根据你的诊断结果安排任务，确认计划后再开始学习。",
               activity: null,
               href: "/learning",
               linkLabel: "生成规划预览",
             }
           : {
-              title: "查看当前学习执行状态",
+              title: "查看学习进度",
               description: data.run
                 ? runStatusLabels[data.run.status]
-                : "已有一份规划，进入学习页查看可开始的任务。",
+                : "学习计划已生成，去看看接下来要做什么。",
               activity: null,
               href: "/learning",
-              linkLabel: "查看学习工作区",
+              linkLabel: "进入学习",
             };
 
   const dueReviews =
@@ -350,8 +408,8 @@ function buildTodaySummary(data: TodayData | null) {
     blockers.push("复习未通过，需要纠错和复测");
   }
   const flags = new Set(data?.run?.dimensions.flatMap((dimension) => dimension.review_flags) ?? []);
-  if (flags.has("manual_review_pending")) blockers.push("部分能力范围等待人工复核");
-  if (flags.has("source_review_pending")) blockers.push("部分能力范围等待来源复核");
+  if (flags.has("manual_review_pending")) blockers.push("有练习等待他人评价");
+  if (flags.has("source_review_pending")) blockers.push("有参考资料需要确认");
   if (data?.candidates.some((candidate) => candidate.status === "pending")) {
     blockers.push("有来源更新等待检查");
   }

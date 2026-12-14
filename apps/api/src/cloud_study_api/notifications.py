@@ -295,8 +295,8 @@ class NotificationService:
         notification_id = self.create(
             category="email_test",
             severity="required",
-            title="云奕学邮件通道测试",
-            message="这是一封最小化测试邮件，用于确认本地邮件配置可以正常投递。",
+            title="云奕学 · 测试邮件",
+            message="收到这封邮件，说明你的邮箱可以接收云奕学提醒。",
         )
         self.process_outbox()
         notifications = self.list_notifications(include_archived=True)
@@ -420,7 +420,9 @@ class NotificationService:
         return False
 
     def _email_body(self, notification: Notification) -> str:
-        return f"{notification.message}\n\n详细信息和处理操作请在本地云奕学站内通知中心查看。"
+        if notification.category == "email_test":
+            return notification.message
+        return f"{notification.message}\n\n打开云奕学，进入「通知」查看详情。"
 
     def _valid_email(self, value: str | None) -> bool:
         if value is None or len(value) > 320 or value.count("@") != 1:

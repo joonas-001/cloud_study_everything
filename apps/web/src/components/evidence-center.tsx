@@ -1,5 +1,7 @@
 "use client";
 
+import { studyStatus } from "@/lib/evidence";
+
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -107,14 +109,14 @@ export function EvidenceCenter({
     return (
       <section className="panel loading-panel" role="status" aria-live="polite" aria-busy="true">
         <span className="loading-dot" aria-hidden="true" />
-        正在读取最新执行证据……
+        正在加载学习记录…
       </section>
     );
   }
 
   if (error) {
     return (
-      <StatusMessage tone="error" title="证据中心暂时无法读取">
+      <StatusMessage tone="error" title="学习记录加载失败">
         {error}
       </StatusMessage>
     );
@@ -123,12 +125,11 @@ export function EvidenceCenter({
   if (!run || !evidence) {
     return (
       <section className="m7-empty-state evidence-empty-state">
-        <span className="eyebrow">No learning run</span>
-        <h2>还没有可汇总的学习执行</h2>
+        <h2>暂无学习记录</h2>
         <p>
-          这里不会把“没有执行记录”解释成“没有能力”。创建学习执行并产生证据后，六维中心才会展示真实记录。
+          完成练习后，这里会显示结果和复习安排。
         </p>
-        <Link href="/learning">进入学习工作区</Link>
+        <Link className="primary-button" href="/learning">进入我的学习</Link>
       </section>
     );
   }
@@ -138,19 +139,19 @@ export function EvidenceCenter({
       <section className="evidence-scope-bar" aria-label="证据适用范围">
         <div>
           <span>当前视图</span>
-          <strong>最新学习执行</strong>
-          <small>现有 API 不提供全历史执行列表，不伪装为全历史汇总。</small>
+          <strong>最近一次学习</strong>
+
         </div>
         <div>
-          <span>精确版本</span>
+          <span>课程版本</span>
           <strong>
             {run.skill_id}@{run.skill_version}
           </strong>
-          <small>锁摘要 {run.lock_sha256.slice(0, 16)}…</small>
+
         </div>
         <div>
-          <span>执行状态</span>
-          <strong>{run.status}</strong>
+          <span>学习状态</span>
+          <strong>{studyStatus(run.status)}</strong>
           <small>更新于 {formatTime(evidenceUpdatedAt(dimensions))}</small>
         </div>
       </section>
@@ -158,10 +159,10 @@ export function EvidenceCenter({
       <section className="evidence-board" aria-labelledby="six-dimension-title">
         <header className="evidence-board__header">
           <div>
-            <span className="eyebrow">Six dimensions</span>
-            <h2 id="six-dimension-title">六维能力证据</h2>
+
+            <h2 id="six-dimension-title">六项能力记录</h2>
           </div>
-          <p>等级、数量和待办分别展示。任何单项记录都不能外推为整门算法掌握。</p>
+          <p>每项结果只代表对应练习的表现。</p>
         </header>
         <div className="evidence-dimension-board">
           {EVIDENCE_DIMENSIONS.map((dimensionId) => {
@@ -245,8 +246,8 @@ export function EvidenceCenter({
       <section className="evidence-followups" aria-labelledby="evidence-followups-title">
         <header>
           <div>
-            <span className="eyebrow">Evidence follow-ups</span>
-            <h2 id="evidence-followups-title">待办与独立验证</h2>
+            <span className="eyebrow">待复核</span>
+            <h2 id="evidence-followups-title">待办与他人评价</h2>
           </div>
           <span>{flags.size} 类当前待办</span>
         </header>
@@ -260,7 +261,7 @@ export function EvidenceCenter({
                 ))}
               </ul>
             ) : (
-              <p>最新执行的六维快照没有附加待办；这不表示所有掌握标准已满足。</p>
+              <p>暂时没有需要处理的事项。</p>
             )}
           </article>
           <article>
@@ -284,7 +285,7 @@ export function EvidenceCenter({
               </ul>
             ) : (
               <p>
-                当前没有与该精确技能版本关联的外部真人评审。用户自评和 AI
+                当前没有与该课程版本关联的外部真人评审。用户自评和 AI
                 自评不能替代独立验证。
               </p>
             )}
@@ -297,7 +298,7 @@ export function EvidenceCenter({
         aria-labelledby="evidence-limitations-title"
       >
         <div>
-          <span className="eyebrow">Boundaries</span>
+          <span className="eyebrow">适用范围</span>
           <h2 id="evidence-limitations-title">当前不能证明什么</h2>
         </div>
         <ul>
@@ -305,9 +306,9 @@ export function EvidenceCenter({
             <li key={item}>{item}</li>
           ))}
           <li>
-            证据中心不产生 scope_criteria_met，不自动解锁分支、5C 或真实外部动作。
+            学习记录不会自动解锁进阶课程或求职实践。
           </li>
-          <li>外部真人评审单独展示，不会静默抬高学习执行的六维等级。</li>
+          <li>他人的评审意见单独显示，不会自动改变能力等级。</li>
         </ul>
       </section>
 

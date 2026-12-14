@@ -1,5 +1,7 @@
 "use client";
 
+import { studyStatus } from "@/lib/evidence";
+
 import { useState } from "react";
 
 import type {
@@ -68,10 +70,10 @@ export function CapabilityProfile({
     <section className="capability-profile print-surface" aria-labelledby="capability-profile-title">
       <header className="capability-profile__header">
         <div>
-          <span className="eyebrow">Scoped capability profile · milestone 8E</span>
-          <h2 id="capability-profile-title">范围化能力档案</h2>
+          <span className="eyebrow">能力档案</span>
+          <h2 id="capability-profile-title">能力详情</h2>
           <p>
-            档案只汇总当前执行与精确版本的结构化证据，不包含提交正文、密钥、金额，也不生成证书或公开链接。
+            档案只汇总当前执行与课程版本的结构化证据，不包含提交正文、密钥、金额，也不生成证书或公开链接。
           </p>
         </div>
         <div className="capability-profile__actions no-print" aria-label="档案导出操作">
@@ -105,18 +107,18 @@ export function CapabilityProfile({
 
       <div className="capability-profile__scope" aria-label="档案精确范围">
         <div>
-          <span>精确技能版本</span>
+          <span>课程版本</span>
           <strong>{profile.skill_id}@{profile.skill_version}</strong>
           <small>{profile.skill_title}</small>
         </div>
         <div>
-          <span>执行与内容锁</span>
-          <strong>{profile.run_status}</strong>
-          <small>{profile.lock_sha256 ? `${profile.lock_sha256.slice(0, 16)}…` : "历史锁缺失"}</small>
+          <span>学习状态</span>
+          <strong>{studyStatus(profile.run_status)}</strong>
+
         </div>
         <div>
-          <span>范围状态</span>
-          <strong>{profile.scope_status === "scoped" ? "能力 ID 已范围化" : "历史记录未范围化"}</strong>
+          <span>统计方式</span>
+          <strong>{profile.scope_status === "scoped" ? "按知识点统计" : "旧记录未区分知识点"}</strong>
           <small>生成于 {formatTime(profile.generated_at)}</small>
         </div>
       </div>
@@ -125,12 +127,12 @@ export function CapabilityProfile({
         <article>
           <span>能力范围</span>
           <strong>{numeric(summary.capability_count)}</strong>
-          <small>有证据 {numeric(summary.evidenced_capability_count)} 项</small>
+          <small>有记录 {numeric(summary.evidenced_capability_count)} 项</small>
         </article>
         <article>
           <span>尝试</span>
           <strong>{numeric(summary.attempt_count)}</strong>
-          <small>只计结构化学习尝试</small>
+          <small>仅统计已记录的练习</small>
         </article>
         <article>
           <span>当前证据</span>
@@ -146,7 +148,7 @@ export function CapabilityProfile({
 
       <section className="capability-profile__analysis" aria-labelledby="learning-analysis-title">
         <div>
-          <span className="eyebrow">Learning effect analysis</span>
+          <span className="eyebrow">学习效果</span>
           <h3 id="learning-analysis-title">计划偏差用于重排，不用于惩罚</h3>
         </div>
         <dl>
@@ -176,7 +178,7 @@ export function CapabilityProfile({
                   <strong>{domain.title}</strong>
                   <small>{domain.id} · {domain.capabilities.length} 个范围</small>
                 </span>
-                <span>{evidenced} 个已有证据</span>
+                <span>{evidenced} 个已有记录</span>
               </summary>
               <div className="capability-domain__grid">
                 {domain.capabilities.map((capability) => (
@@ -199,7 +201,7 @@ export function CapabilityProfile({
                           </span>
                         ))}
                       {capabilityEvidenceCount(capability) === 0 ? (
-                        <span>当前无该能力范围的结构化证据；不等于能力不存在。</span>
+                        <span>还没有相关练习记录。</span>
                       ) : null}
                       {capabilityFlags(capability).map((flag) => (
                         <span key={flag}>
@@ -219,7 +221,7 @@ export function CapabilityProfile({
                     <p className="capability-card__limit"><strong>不能证明：</strong>{capability.cannot_prove[0]}</p>
                     {capability.evidence.length ? (
                       <details className="capability-card__records">
-                        <summary>查看范围记录与验证方式</summary>
+                        <summary>查看练习和检查结果</summary>
                         <ol>
                           {capability.evidence.map((item) => (
                             <li key={item.id}>
@@ -250,8 +252,8 @@ export function CapabilityProfile({
 
       <section className="shadow-evaluation" aria-labelledby="shadow-evaluation-title">
         <div>
-          <span className="eyebrow">Review shadow evaluation</span>
-          <h3 id="shadow-evaluation-title">复习候选只做隔离影子评估</h3>
+          <span className="eyebrow">复习策略试算</span>
+          <h3 id="shadow-evaluation-title">复习方案试算</h3>
         </div>
         <div>
           <strong>{shadow.status === "insufficient_data" ? "样本不足，不形成比较结论" : "已有离线候选比较样本"}</strong>

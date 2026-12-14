@@ -1,3 +1,4 @@
+import { DIMENSION_COPY, REVIEW_FLAG_COPY } from "./evidence";
 import type { ExperimentResponse } from "@/generated/api-schema";
 
 export function experimentGateCopy(gate: ExperimentResponse["gate_level"]): {
@@ -7,7 +8,7 @@ export function experimentGateCopy(gate: ExperimentResponse["gate_level"]): {
   const values = {
     draft_only: {
       title: "仅可保存草稿",
-      description: "六维证据或复核尚未满足本地实验批准条件。",
+      description: "还有练习或评价未完成，暂时只能保存草稿。",
     },
     local_ready: {
       title: "可以开展本地实验",
@@ -15,7 +16,7 @@ export function experimentGateCopy(gate: ExperimentResponse["gate_level"]): {
     },
     action_ready: {
       title: "可以记录手动外部动作",
-      description: "门禁已满足；系统仍不会替你投递、联系、登录或交易。",
+      description: "你可以记录求职进展。系统不会代你投递、联系、登录或交易。",
     },
     blocked: {
       title: "上下文已阻断",
@@ -30,14 +31,14 @@ export function experimentGateCopy(gate: ExperimentResponse["gate_level"]): {
 
 export function experimentReasonCopy(code: string): string {
   const fixed: Record<string, string> = {
-    local_gate_satisfied: "六维证据齐全且没有阻断性复核标记。",
-    action_gate_satisfied: "真实动作所需的 Runner、保持、真人评审和市场复核均已满足。",
+    local_gate_satisfied: "六项能力都有记录，没有待确认的问题。",
+    action_gate_satisfied: "代码测试、复习、他人评价和市场资料都已检查。",
     goal_not_employment: "当前目标不是首版允许的就业目标。",
     goal_superseded: "实验引用的目标已被更新的目标取代。",
     skill_version_mismatch: "学习记录与实验锁定的技能版本不一致。",
-    skill_manifest_mismatch: "锁定技能包摘要发生不一致。",
-    operation_verified_required: "操作能力尚未达到对应范围的 verified。",
-    retention_retained_required: "保持能力尚未达到对应范围的 retained。",
+    skill_manifest_mismatch: "课程内容已经变化，请重新检查。",
+    operation_verified_required: "还需通过相关练习的代码测试。",
+    retention_retained_required: "还需通过相关练习的复习测试。",
     independent_transfer_review_required: "迁移能力缺少合格的外部真人评审。",
     independent_artifact_review_required: "作品证据缺少合格的外部真人评审。",
     market_review_missing: "没有关联同一目标和能力范围的市场研究。",
@@ -45,11 +46,13 @@ export function experimentReasonCopy(code: string): string {
     market_research_context_mismatch: "市场研究与当前目标、版本或能力范围不一致。",
     path_not_enabled: "首版没有启用这条路径。",
   };
+  const [, dimension, flag] = code.split(":");
+  const label = DIMENSION_COPY[dimension as keyof typeof DIMENSION_COPY]?.title ?? "相关练习";
   if (code.startsWith("evidence_dimension_missing:")) {
-    return `缺少六维证据：${code.split(":")[1]}`;
+    return `还缺少记录：${label}`;
   }
   if (code.startsWith("review_flag_blocking:")) {
-    return `存在阻断复核：${code.split(":").slice(1).join(" / ")}`;
+    return `${label}：${REVIEW_FLAG_COPY[flag as keyof typeof REVIEW_FLAG_COPY] ?? "待确认"}`;
   }
   return fixed[code] ?? code;
 }
