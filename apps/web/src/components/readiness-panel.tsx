@@ -330,7 +330,7 @@ export function ReadinessPanel() {
             </select>
           </label>
           <p>
-            所有选项都是规则测试夹具，不是市场事实。过期、冲突或无法判断夹具会阻断比较。
+            这里只使用模拟数据。如果资料过期、互相矛盾或不足，系统会暂停比较。
           </p>
         </div>
       ) : null}
@@ -395,7 +395,7 @@ export function ReadinessPanel() {
       {comparison ? (
         <section className="comparison-result" aria-labelledby="comparison-title">
           <div className="synthetic-warning">
-            <strong id="comparison-title">合成比较，不是真实市场结论</strong>
+            <strong id="comparison-title">模拟比较结果，仅供参考</strong>
             <p>不保证工作、订单、需求、价格或收入，也不会创建任何真实实验。</p>
           </div>
           <div className="comparison-grid">
@@ -412,7 +412,7 @@ export function ReadinessPanel() {
                     <li key={gap}>{gap}</li>
                   ))}
                 </ul>
-                <h4>合成因素</h4>
+                <h4>参考因素</h4>
                 <ul>
                   {item.factors.map((factor, index) => (
                     <li key={`${item.path}-factor-${index}`}>

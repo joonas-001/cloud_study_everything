@@ -13,10 +13,10 @@ describe("experiment presentation", () => {
   });
 
   it("explains scoped evidence and review gaps", () => {
-    expect(experimentReasonCopy("operation_verified_required")).toContain("verified");
+    expect(experimentReasonCopy("operation_verified_required")).toContain("代码测试");
     expect(
       experimentReasonCopy("review_flag_blocking:artifact:source_review_pending"),
-    ).toContain("artifact");
+    ).toContain("作品证据：待确认参考资料");
   });
 
   it("does not expose transitions from terminal states", () => {

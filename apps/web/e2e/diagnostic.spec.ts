@@ -62,7 +62,7 @@ test("keeps the milestone 7C shell and real inbox state navigable", async ({ pag
 
   await expect(page.getByRole("heading", { level: 1, name: "学习目标", exact: true })).toBeVisible();
   await page.goto("/inbox");
-  await expect(page.getByRole("heading", { name: /需要了解、确认或处理/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "通知列表" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "通知", level: 1 })).toBeVisible();
   await expect(page.locator("main").getByText(/条未读|全部已读|暂无通知/).first()).toBeVisible();
 });
@@ -121,7 +121,8 @@ test("applies the milestone 7E accessibility baseline", async ({ page }) => {
   const contrast = await page.evaluate(() => {
     const styles = getComputedStyle(document.documentElement);
     const parse = (value: string) => {
-      const hex = value.trim().replace("#", "");
+      const digits = value.trim().replace("#", "");
+      const hex = digits.length === 3 ? digits.replace(/./g, "const hex = value.trim().replace("#", "");const hex = value.trim().replace("#", "");") : digits;
       return [0, 2, 4].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16));
     };
     const luminance = (value: string) => {
@@ -236,7 +237,7 @@ test("completes the guarded diagnostic preview and preserves corrections", async
     await generateButton.click();
   }
   await expect(planningTitle).toBeVisible();
-  await page.getByText("学习要求与参考资料").first().click();
+  await page.locator(".plan-unit").filter({ hasText: "复杂度分析语言" }).getByText("学习要求与参考资料").click();
   await expect(page.getByRole("link", { name: /MIT OpenCourseWare/ }).first()).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath("learning-plan-preview.png"),
@@ -390,7 +391,7 @@ test("completes the guarded diagnostic preview and preserves corrections", async
   });
   await page.getByLabel("当前目标").selectOption("employment");
   await page.getByRole("button", { name: "保存目标" }).click();
-  await expect(page.getByText("已保存：就业")).toBeVisible();
+  await expect(page.getByText("已保存：就业准备")).toBeVisible();
   await page.getByRole("button", { name: "生成准备度评估" }).click();
 
   await page.goto("/experiments");
@@ -405,7 +406,7 @@ test("completes the guarded diagnostic preview and preserves corrections", async
   ).toBeVisible();
   await page.getByRole("button", { name: "保存草稿并检查条件" }).click();
   await expect(page.getByText("仅可保存草稿")).toBeVisible();
-  await expect(page.getByText(/操作能力尚未达到对应范围的 verified/)).toBeVisible();
+  await expect(page.getByText(/还需通过相关练习的代码测试/)).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "记录投递或面试" }),
   ).toHaveCount(0);
@@ -440,7 +441,7 @@ test("completes the guarded diagnostic preview and preserves corrections", async
   await expect(
     page.getByText(/就业：资料不足，暂时无法判断/),
   ).toBeVisible();
-  await expect(page.getByText("查看历史研究与审计事件")).toBeVisible();
+  await expect(page.getByText("查看历史研究和操作记录")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "检查官方市场来源" }),
   ).toBeDisabled();

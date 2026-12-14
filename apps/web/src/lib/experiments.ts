@@ -1,3 +1,4 @@
+import { DIMENSION_COPY, REVIEW_FLAG_COPY } from "./evidence";
 import type { ExperimentResponse } from "@/generated/api-schema";
 
 export function experimentGateCopy(gate: ExperimentResponse["gate_level"]): {
@@ -36,8 +37,8 @@ export function experimentReasonCopy(code: string): string {
     goal_superseded: "实验引用的目标已被更新的目标取代。",
     skill_version_mismatch: "学习记录与实验锁定的技能版本不一致。",
     skill_manifest_mismatch: "课程内容已经变化，请重新检查。",
-    operation_verified_required: "操作能力尚未达到对应范围的 verified。",
-    retention_retained_required: "保持能力尚未达到对应范围的 retained。",
+    operation_verified_required: "还需通过相关练习的代码测试。",
+    retention_retained_required: "还需通过相关练习的复习测试。",
     independent_transfer_review_required: "迁移能力缺少合格的外部真人评审。",
     independent_artifact_review_required: "作品证据缺少合格的外部真人评审。",
     market_review_missing: "没有关联同一目标和能力范围的市场研究。",
@@ -45,11 +46,13 @@ export function experimentReasonCopy(code: string): string {
     market_research_context_mismatch: "市场研究与当前目标、版本或能力范围不一致。",
     path_not_enabled: "首版没有启用这条路径。",
   };
+  const [, dimension, flag] = code.split(":");
+  const label = DIMENSION_COPY[dimension as keyof typeof DIMENSION_COPY]?.title ?? "相关练习";
   if (code.startsWith("evidence_dimension_missing:")) {
-    return `缺少六维证据：${code.split(":")[1]}`;
+    return `还缺少记录：${label}`;
   }
   if (code.startsWith("review_flag_blocking:")) {
-    return `存在阻断复核：${code.split(":").slice(1).join(" / ")}`;
+    return `${label}：${REVIEW_FLAG_COPY[flag as keyof typeof REVIEW_FLAG_COPY] ?? "待确认"}`;
   }
   return fixed[code] ?? code;
 }
