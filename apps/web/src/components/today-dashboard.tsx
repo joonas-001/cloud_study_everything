@@ -1,11 +1,16 @@
 "use client";
+import { ModalDialog } from "./modal-dialog";
+import { useCourseRun } from "./use-course-run";
+import { usePageRead } from "./page-read";
+import { useReviewScope } from "./review-progress";
+import { learningEntry } from "@/lib/learning-entry";
 
 import { StudyShortcuts } from "./study-shortcuts";
 import { lessonTitle } from "./lesson";
 
 import { currentTask, demoFor } from "@/lib/study-demo";
 import Link, { useLinkStatus } from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { StatusMessage } from "@/components/status-message";
 import type {
@@ -16,17 +21,12 @@ import type {
   SourceChangeCandidateResponse,
 } from "@/generated/api-schema";
 import {
-  getActiveLearningRun,
   getLatestDiagnosticSession,
-  getLatestLearningRun,
   getLatestPlanningProposal,
   getSourceChangeCandidates,
-  messageForError,
 } from "@/lib/api";
 import { learningQuotes } from "@/lib/learning-quotes";
 
-const SKILL_ID = "algorithm";
-const SKILL_VERSION = "0.2.2";
 
 type TodayData = {
   diagnostic: DiagnosticSessionResponse | null;
@@ -167,11 +167,22 @@ function Motto() {
     const count = learningQuotes.length;
     let current = Math.floor(Math.random() * count);
     const first = window.setTimeout(() => setIndex(current), 0);
-    const interval = window.setInterval(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let interval: number | undefined;
+    const rotate = () => {
       current = (current + 1 + Math.floor(Math.random() * (count - 1))) % count;
       setIndex(current);
-    }, 7000);
+    };
+    const resume = () => {
+      clearInterval(interval);
+      if (!document.hidden && !motion.matches) interval = window.setInterval(rotate, 7000);
+    };
+    resume();
+    document.addEventListener("visibilitychange", resume);
+    motion.addEventListener("change", resume);
     return () => {
+      document.removeEventListener("visibilitychange", resume);
+      motion.removeEventListener("change", resume);
       clearTimeout(first);
       clearInterval(interval);
     };
@@ -181,10 +192,10 @@ function Motto() {
   const letters = Array.from(quote?.[0] ?? "");
   return (
     <header className="motto">
-      <h1>让学习不再枯燥</h1>
-      <p key={index} title={quote?.[1]}>
+      <h1><span>让学习不再枯燥</span></h1>
+      <p key={index}>
         <span className="visually-hidden">{quote?.[0]}</span>
-        <span aria-hidden="true">
+        <span aria-hidden="true" title={quote?.[1]}>
           {letters.map((letter, i) => (
             <span key={i} className="quote-letter" style={{
               animationDelay: (i * 65) + "ms, " + (6700 - i * 45) + "ms",
@@ -207,43 +218,28 @@ function changeDetail(dialog: HTMLDialogElement, open: boolean) {
 }
 
 export function TodayDashboard() {
-  const [data, setData] = useState<TodayData | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  if (!learningEntry) return <p>学习入口待补，请核对技能和版本。</p>;
+  return <TodayContent entry={learningEntry} />;
+}
 
-  useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-    Promise.all([
-      getLatestDiagnosticSession(SKILL_ID, SKILL_VERSION, controller.signal),
-      getLatestPlanningProposal(SKILL_ID, SKILL_VERSION, controller.signal),
-      getActiveLearningRun(SKILL_ID, SKILL_VERSION, controller.signal),
-      getLatestLearningRun(SKILL_ID, SKILL_VERSION, controller.signal),
-      getSourceChangeCandidates(SKILL_ID, SKILL_VERSION, controller.signal),
-    ])
-      .then(([diagnostic, proposal, activeRun, latestRun, candidates]) => {
-        if (active) {
-          setData({
-            diagnostic,
-            proposal,
-            run: activeRun ?? latestRun,
-            candidates,
-          });
-        }
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(messageForError(reason));
-        }
-      });
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [attempt]);
-
-  const summary = useMemo(() => buildTodaySummary(data), [data]);
-
+function TodayContent({ entry }: { entry: NonNullable<typeof learningEntry> }) {
+  const { skill_id: skill, skill_version: version } = entry;
+  const scope = [skill, version];
+  const current = useCourseRun(skill, version);
+  const run = current.data ?? null;
+  useReviewScope(run);
+  const diagnostic = usePageRead(["diagnostic", ...scope], signal =>
+    getLatestDiagnosticSession(skill, version, signal), current.data === null);
+  const needsPlan = diagnostic.data?.status === "ended";
+  const proposal = usePageRead(["proposal", ...scope], signal =>
+    getLatestPlanningProposal(skill, version, signal), needsPlan);
+  const sources = usePageRead(["sources", ...scope], signal => getSourceChangeCandidates(skill, version, signal));
+  const required = current.data !== null ? current : needsPlan ? proposal : diagnostic;
+  const error = required.error;
+  const data = required.loading || error ? null : {
+    run, diagnostic: diagnostic.data ?? null, proposal: proposal.data ?? null, candidates: sources.data ?? [],
+  };
+  const summary = buildTodaySummary(data);
   const dialog = useRef<HTMLDialogElement>(null);
   const { task } = summary;
   return (
@@ -253,7 +249,7 @@ export function TodayDashboard() {
         <div className="today-study">
           <div className="study-frame"
             onPointerMove={event => {
-              if (event.pointerType !== "mouse") return;
+              if (event.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
               const frame = event.currentTarget;
               const rect = frame.getBoundingClientRect();
               const x = (event.clientX - rect.left) / rect.width;
@@ -266,10 +262,7 @@ export function TodayDashboard() {
               {error ? (
                 <StatusMessage tone="error" title="今日任务加载失败">
                   <p>{error}</p>
-                  <button type="button" className="today-action" onClick={() => {
-                    setError(null);
-                    setAttempt(value => value + 1);
-                  }}>重试</button>
+                  <button type="button" className="today-action" onClick={required.retry}>重试</button>
                 </StatusMessage>
               ) : data ? (
                   <button type="button" className="study-card" aria-haspopup="dialog"
@@ -288,12 +281,11 @@ export function TodayDashboard() {
           <StudyShortcuts />
         </div>
       </div>
-      <dialog ref={dialog} className="study-detail" aria-labelledby="task-title"
+      <ModalDialog ref={dialog} className="study-detail" aria-labelledby="task-title"
         onCancel={event => {
           event.preventDefault();
           changeDetail(event.currentTarget, false);
         }}>
-        <button className="detail-back" type="button" onClick={() => dialog.current && changeDetail(dialog.current, false)}>← 返回首页</button>
         <h2 id="task-title">{task.title}</h2>
         <p>{task.description}</p>
         {task.activity && (
@@ -302,13 +294,14 @@ export function TodayDashboard() {
             <p>{completionRuleLabels[task.activity.completion_rule]}</p>
           </>
         )}
+        {sources.error && <p role="alert">资料更新读取失败。<button className="text-button" onClick={sources.retry}>重试</button></p>}
         {summary.blockers.length > 0 && (
           <ul>{summary.blockers.map(item => <li key={item}>{item}</li>)}</ul>
         )}
         <Link className="today-action" href={task.href}>
           <TaskLinkText label={task.linkLabel} />
         </Link>
-      </dialog>
+      </ModalDialog>
     </>
   );
 }
@@ -318,8 +311,11 @@ function buildTodaySummary(data: TodayData | null) {
     data?.run?.activities.filter((activity) =>
       ["available", "correction_required"].includes(activity.status),
     ) ?? [];
-  const taskActivity = data?.run?.status === "paused" ? null : currentTask(data?.run?.id, availableActivities);
-  const task = taskActivity
+  const run = data?.run;
+  const taskActivity = run && ["active", "retention_pending"].includes(run.status)
+    ? currentTask(run.id, availableActivities)
+    : null;
+  const task = taskActivity && run
     ? {
         title: lessonTitle(taskActivity),
         description:
@@ -327,11 +323,11 @@ function buildTodaySummary(data: TodayData | null) {
             ? "请修改上次的答案。原答案和修改记录都会保留。"
             : taskActivity.type === "study" ? "先看动画和例子，再动手练习。" : taskActivity.prompt,
         activity: taskActivity,
-        href: "/learning",
+        href: `/learning?${new URLSearchParams({ run: run.id, task: taskActivity.id })}`,
         linkLabel: taskActivity.status === "correction_required" ? "继续纠错" : "继续学习",
       }
     : data?.run?.status === "paused"
-      ? { title: "学习已暂停", description: "进度已保留，可以从上次停下的地方继续。", activity: null, href: "/learning", linkLabel: "查看学习进度" }
+      ? { title: "学习已暂停", description: "进度已保留，可以从上次停下的地方继续。", activity: null, href: `/learning?${new URLSearchParams({ run: data.run.id })}`, linkLabel: "继续学习" }
     : data?.run?.status === "retention_pending"
       ? {
           title: "等待下次复习",
@@ -340,14 +336,32 @@ function buildTodaySummary(data: TodayData | null) {
           href: "/learning",
           linkLabel: "查看学习进度",
         }
+      : run
+        ? {
+            title: runStatusLabels[run.status],
+            description: run.status === "active"
+              ? "打开学习页查看下一项任务。"
+              : "之前的学习记录会保留，可以查看记录或按已保存的计划重新开始。",
+            activity: null,
+            href: "/learning",
+            linkLabel: run.status === "active" ? "继续学习" : "查看学习安排",
+          }
       : !data?.diagnostic
         ? {
             title: "测一测算法基础",
             description: "先做几个小题，看看哪些已经会了，哪些还需要练。",
             activity: null,
             href: "/diagnostic",
-            linkLabel: "开始诊断",
+            linkLabel: "开始测评",
           }
+        : data.diagnostic.status === "active"
+          ? {
+              title: "测评还未完成",
+              description: "回到上次停下的问题，已提交的回答会保留。",
+              activity: null,
+              href: "/diagnostic",
+              linkLabel: "继续测评",
+            }
         : !data.proposal
           ? {
               title: "制定学习计划",
@@ -358,9 +372,7 @@ function buildTodaySummary(data: TodayData | null) {
             }
           : {
               title: "查看学习进度",
-              description: data.run
-                ? runStatusLabels[data.run.status]
-                : "学习计划已生成，去看看接下来要做什么。",
+              description: "学习计划已生成，去看看接下来要做什么。",
               activity: null,
               href: "/learning",
               linkLabel: "进入学习",

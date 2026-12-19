@@ -1,4 +1,5 @@
 import type {
+  ActivityAttemptResponse,
   LearningActivityResponse,
   MasteryDimensionResponse,
   MasteryEvidenceItemResponse,
@@ -87,4 +88,45 @@ export function evidenceUpdatedAt(dimensions: readonly MasteryDimensionResponse[
 export function studyStatus(status: string) {
   const names: Record<string, string> = { active: "学习中", paused: "已暂停", retention_pending: "待复习", completed: "已完成", ended: "已结束" };
   return names[status] ?? "暂无状态";
+}
+
+export function attemptResult(attempt: ActivityAttemptResponse, records: readonly MasteryEvidenceItemResponse[]) {
+  const strengths = new Set(records.filter(item => item.attempt_id === attempt.id).map(item => item.strength));
+  if (strengths.has("retained")) return EVIDENCE_LEVEL_COPY.retained.label;
+  if (strengths.has("verified")) return EVIDENCE_LEVEL_COPY.verified.label;
+  const check = attempt.evaluations.at(-1);
+  if (check?.method === "runner" && check.detail.status === "infrastructure_error") return "运行环境不可用";
+  if (check?.result === "failed") return "未通过";
+  if (check?.result === "uncertain") return "不确定";
+  if (strengths.has("supported")) return EVIDENCE_LEVEL_COPY.supported.label;
+  if (strengths.has("retained_limited")) return EVIDENCE_STRENGTH_COPY.retained_limited;
+  return "已提交";
+}
+
+export function practiceHistory(activities: readonly LearningActivityResponse[], evidence: readonly MasteryEvidenceItemResponse[]) {
+  const byTask = new Map<string, MasteryEvidenceItemResponse[]>();
+  for (const item of evidence) {
+    const records = byTask.get(item.activity_id) ?? [];
+    records.push(item);
+    byTask.set(item.activity_id, records);
+  }
+  return activities.filter(activity => activity.type !== "study").flatMap(activity => activity.attempts.map(attempt => ({
+    activity, attempt, result: attemptResult(attempt, byTask.get(activity.id) ?? []),
+  }))).sort((a, b) => Date.parse(b.attempt.created_at) - Date.parse(a.attempt.created_at) ||
+    b.attempt.revision - a.attempt.revision);
+}
+
+const methods = {
+  deterministic: "规则检查", self_review: "自我评价", review_pending: "等待检查",
+  not_executable: "未执行代码", runner: "代码测试",
+};
+const results = {
+  submitted: "已提交", failed: "未通过", passed: "通过", uncertain: "不确定",
+  review_pending: "待检查", not_executable: "未执行",
+};
+
+export function checkDescription(method: string, result: string) {
+  const label = methods[method as keyof typeof methods] ?? "检查方式待补";
+  const outcome = results[result as keyof typeof results] ?? "暂无记录";
+  return label === outcome ? label : label + " · " + outcome;
 }

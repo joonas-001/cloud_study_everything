@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const e2eDistDir = process.env.CLOUD_STUDY_E2E_NEXT_DIST_DIR;
 if (e2eDistDir && e2eDistDir !== ".next-e2e") {
@@ -35,7 +37,30 @@ const connectPolicy =
     ? "connect-src 'self' http://127.0.0.1:* http://localhost:*; "
     : "connect-src 'self'; ";
 
+// The checked-in registry uses flat package entries. Never pick the newest
+// version by number: it may be closed to new learners.
+function learningEntry() {
+  const path = resolve(__dirname, "../../skill-packs/registry.yaml");
+  const registry = existsSync(path) ? readFileSync(path, "utf8") : "";
+  const entries = registry.split(/^  - /m).slice(1).map(block => {
+    const fields = new Map<string, string>();
+    for (const line of block.split(/\r?\n/)) {
+      const match = /^\s*(\w+):\s*([\w.-]+)\s*$/.exec(line);
+      if (match) fields.set(match[1], match[2]);
+    }
+    return fields;
+  }).filter(fields => fields.get("availability") === "available" && fields.get("intake") === "open");
+  const id = entries[0]?.get("id");
+  const version = entries[0]?.get("version");
+  if (entries.length !== 1 || !id || !version) {
+    return { NEXT_PUBLIC_ENTRY_SKILL: "", NEXT_PUBLIC_ENTRY_VERSION: "" };
+  }
+  return { NEXT_PUBLIC_ENTRY_SKILL: id, NEXT_PUBLIC_ENTRY_VERSION: version };
+}
+
 const nextConfig: NextConfig = {
+  env: learningEntry(),
+  devIndicators: false,
   reactStrictMode: true,
   output: "standalone",
   poweredByHeader: false,

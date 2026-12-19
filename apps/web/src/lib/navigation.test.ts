@@ -17,17 +17,25 @@ describe("navigation mapping", () => {
     expect(getActiveSection(pathname)).toBe(section);
   });
 
-  it("maps goal and settings routes into mobile More", () => {
-    expect(getActiveMobileSection("/goals")).toBe("more");
-    expect(getActiveMobileSection("/settings")).toBe("more");
+  it.each([
+    ["/", "today"],
+    ["/learning", "learning"],
+    ["/diagnostic", "learning"],
+    ["/evidence", "evidence"],
+    ["/goals", "goals"],
+    ["/readiness", "goals"],
+    ["/market-research", "goals"],
+    ["/experiments", "goals"],
+    ["/settings", null],
+    ["/inbox", null],
+    ["/more", null],
+    ["/unknown", null],
+  ])("sets the mobile section for %s to %s", (pathname, section) => {
+    expect(getActiveMobileSection(pathname)).toBe(section);
   });
 
   it("does not treat a shared text prefix as a route segment", () => {
     expect(getActiveSection("/learning-old")).toBeNull();
   });
 
-  it("keeps the More route selected on mobile without selecting a desktop section", () => {
-    expect(getActiveSection("/more")).toBeNull();
-    expect(getActiveMobileSection("/more")).toBe("more");
-  });
 });

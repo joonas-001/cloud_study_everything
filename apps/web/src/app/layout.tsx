@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/app-shell";
@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   },
   description: "以可验证证据推动技能掌握的本地 AI 学习系统。",
 };
+
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (

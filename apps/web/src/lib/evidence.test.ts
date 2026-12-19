@@ -7,6 +7,7 @@ import type {
 } from "@/generated/api-schema";
 
 import {
+  practiceHistory,
   dimensionEvidence,
   evidenceActivityTitle,
   evidenceUpdatedAt,
@@ -59,5 +60,40 @@ describe("evidence center projections", () => {
     ] as MasteryDimensionResponse[];
     expect(evidenceUpdatedAt(dimensions)).toBe("2026-08-12T08:00:00Z");
     expect(evidenceUpdatedAt([])).toBeNull();
+  });
+});
+
+describe("练习记录", () => {
+  const makeTask = (id: string, dates: string[]): LearningActivityResponse => ({
+    activity_roles: [], available_at: null, capability_ids: [], completed_at: null,
+    completion_rule: "runner_pass", estimated_minutes: 10, evidence_ceiling: "verified",
+    language: "python", overdue: false, prompt: "", reason: "", required: true,
+    runner_task_id: null, sequence: 1, source_ids: [], status: "available",
+    submission_fields: [], template_activity_id: id, title: id,
+    id, type: "code_text", attempts: dates.map((created_at, index) => ({
+      id: id + "-" + index, created_at, revision: index + 1, evaluations: [],
+      corrects_attempt_id: null, submission: {}, runner_invocations: [],
+    })),
+  });
+
+  it("按当次提交匹配证据，按实际时间倒序，不把新结果算到旧版本上", () => {
+    const first = makeTask("a", ["2026-09-01T10:00:00+08:00", "2026-09-01T07:00:00Z"]);
+    const second = makeTask("b", ["2026-09-01T06:00:00Z"]);
+    const rows = practiceHistory([first, second], [
+      evidence({ activity_id: "a", attempt_id: "a-1", strength: "verified" }),
+      evidence({ activity_id: "b", attempt_id: "b-0", strength: "retained" }),
+      evidence({ activity_id: "other", attempt_id: "a-0", strength: "retained" }),
+    ]);
+    expect(rows.map(row => [row.attempt.id, row.result])).toEqual([
+      ["a-1", "代码测试通过"], ["b-0", "复习测试通过"], ["a-0", "已提交"],
+    ]);
+  });
+
+  it("阅读确认不算练习，参加复习不等同于复习测试通过", () => {
+    const task = makeTask("a", ["2026-09-01T06:00:00Z"]);
+    expect(practiceHistory([{ ...task, type: "study" }], [])).toEqual([]);
+    expect(practiceHistory([task], [evidence({
+      activity_id: "a", attempt_id: "a-0", strength: "retained_limited",
+    })])[0].result).toBe("已参加复习");
   });
 });

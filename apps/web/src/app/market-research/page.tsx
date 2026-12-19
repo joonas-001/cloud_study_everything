@@ -9,7 +9,7 @@ export default function MarketResearchPage() {
       <PageHeader
         title="市场研究"
         parent={{ label: "学习目标", href: "/goals" }}
-        description="每次发送数据前都需要你确认。研究结果请自行核实。"
+        description="检查官网免费。是否付费整理材料，由你另行确认。"
       />
       <MarketResearchPanel />
     </main>

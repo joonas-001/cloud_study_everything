@@ -518,9 +518,7 @@ class LearningService:
                 category="source_update",
                 severity="action_required",
                 title="发现需要审查的来源变化",
-                message=(
-                    f"{titles} 的远程元数据发生变化。系统只创建候选，不会自动废弃技能包或修改计划。"
-                ),
+                message=f"{titles} 的资料信息已变化，请核对内容。学习计划未更改。",
                 related_type="source_check_run",
                 related_id=run.id,
                 deduplication_key=(f"source-change:{skill_id}:{skill_version}:{local_date}"),
@@ -695,7 +693,7 @@ class LearningService:
                 continue
             for activity_id in rule["activity_ids"]:
                 unit_id = activity_to_unit[activity_id]
-                reason = f"诊断补救：{rule['reason']}"
+                reason = f"根据基础测评补习：{rule['reason']}"
                 if reason not in reasons.setdefault(unit_id, []):
                     reasons[unit_id].append(reason)
         return reasons
@@ -840,14 +838,14 @@ class LearningService:
             )
         try:
             observation = self._source_fetcher.fetch(source)
-        except RuntimeError as error:
+        except RuntimeError:
             return SourceCheckResult(
                 id=str(uuid4()),
                 run_id=run_id,
                 source_id=source["id"],
                 source_title=source["title"],
                 status="failed",
-                error_message=str(error),
+                error_message="暂时无法检查这份资料。请稍后重新检查。错误编号 src_01",
                 checked_at=checked_at,
                 last_success_at=previous.checked_at if previous else None,
             )
@@ -970,7 +968,11 @@ class LearningService:
                     "source_title": result.source_title,
                     "status": result.status,
                     "http_status": result.http_status,
-                    "error_message": result.error_message,
+                    "error_message": (
+                        "暂时无法检查这份资料。请稍后重新检查。错误编号 src_01"
+                        if result.status == "failed"
+                        else result.error_message
+                    ),
                     "last_success_at": result.last_success_at,
                     "checked_at": result.checked_at,
                 }

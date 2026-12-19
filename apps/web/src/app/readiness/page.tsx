@@ -9,7 +9,7 @@ export default function ReadinessPage() {
       <PageHeader
         title="目标与差距"
         parent={{ label: "学习目标", href: "/goals" }}
-        description="对照学习目标，看看还需要练习什么。市场比较使用模拟数据。"
+        description="根据这次学习的练习和检查结果，找出下一步要练什么。"
       />
       <ReadinessPanel />
     </main>

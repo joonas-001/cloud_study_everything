@@ -1,12 +1,15 @@
 "use client";
 
+import { SectionChoice, SectionGroup } from "./section-group";
+import { useCourseRun } from "./use-course-run";
+import { usePageRead } from "./page-read";
+import { reviewSchedule } from "@/lib/reviews";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
-import { StatusMessage } from "@/components/status-message";
+import { CopyErrorNumber, SaveToast, StatusMessage } from "@/components/status-message";
 import type {
-  DiagnosticSessionResponse,
   PlanningProposalResponse,
   PlanningUnitResponse,
   SourceChangeCandidateResponse,
@@ -17,13 +20,13 @@ import {
   createSourceCheck,
   getLatestDiagnosticSession,
   getLatestPlanningProposal,
+  getLearningPlanOptions,
   getSourceChangeCandidates,
   messageForError,
   resolveSourceChangeCandidate,
   updatePlanningStatus,
   updatePlanningUnit,
 } from "@/lib/api";
-import { isCurrentDiagnosticProposal } from "@/lib/planning";
 import { LearningExecutionPanel } from "@/components/learning-execution-panel";
 
 type EditableUnit = {
@@ -38,68 +41,52 @@ type EditableUnit = {
 type LearningDashboardProps = {
   skillId: string;
   skillVersion: string;
+  resumeRunId?: string;
+  resumeTaskId?: string;
+  reviewRequest?: boolean;
 };
 
 export function LearningDashboard({
   skillId,
   skillVersion,
+  resumeRunId,
+  resumeTaskId,
+  reviewRequest,
 }: LearningDashboardProps) {
+  const [unitSaved, setUnitSaved] = useState(false);
   const [saved, setSaved] = useState(false);
+  const scope = [skillId, skillVersion];
+  const required = useCourseRun(skillId, skillVersion);
+  const initialRun = required.data ?? null;
+  const ongoing = initialRun && ["active", "paused", "retention_pending"].includes(initialRun.status);
+  const options = usePageRead(["plans", ...scope], signal => getLearningPlanOptions(skillId, skillVersion, signal));
+  const plans = options.data ?? [];
+  const assessment = usePageRead(["diagnostic", ...scope], signal => getLatestDiagnosticSession(skillId, skillVersion, signal));
+  const diagnostic = assessment.data;
+  const preview = usePageRead(["proposal", ...scope], signal => getLatestPlanningProposal(skillId, skillVersion, signal));
+  const changes = usePageRead(["sources", ...scope], signal => getSourceChangeCandidates(skillId, skillVersion, signal));
   useEffect(() => {
     if (!saved) return;
     const timer = window.setTimeout(() => setSaved(false), 2600);
     return () => window.clearTimeout(timer);
   }, [saved]);
-  const [diagnostic, setDiagnostic] =
-    useState<DiagnosticSessionResponse | null>(null);
-  const [proposal, setProposal] = useState<PlanningProposalResponse | null>(
-    null,
-  );
-  const [candidates, setCandidates] = useState<
-    Array<SourceChangeCandidateResponse>
-  >([]);
+  const [editedProposal, setProposal] = useState<PlanningProposalResponse | null>();
+  const proposal = editedProposal === undefined ? preview.data : editedProposal;
+  const [openedDraftId, setOpenedDraftId] = useState<string | null>(null);
+  const [resolved, setResolved] = useState<SourceChangeCandidateResponse[]>([]);
+  const candidates = (changes.data ?? []).map(item => resolved.find(update => update.id === item.id) ?? item);
   const [sourceRun, setSourceRun] = useState<SourceCheckRunResponse | null>(
     null,
   );
   const [editing, setEditing] = useState<EditableUnit | null>(null);
-  const [busy, setBusy] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const sourceError = changes.error;
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([
-      getLatestDiagnosticSession(skillId, skillVersion),
-      getLatestPlanningProposal(skillId, skillVersion),
-      getSourceChangeCandidates(skillId, skillVersion),
-    ])
-      .then(([nextDiagnostic, nextProposal, nextCandidates]) => {
-        if (!active) {
-          return;
-        }
-        setDiagnostic(nextDiagnostic);
-        setProposal(
-          isCurrentDiagnosticProposal(nextProposal, nextDiagnostic?.id)
-            ? nextProposal
-            : null,
-        );
-        setCandidates(nextCandidates);
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(messageForError(reason));
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setBusy(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [skillId, skillVersion]);
-
+  const writing = useRef(false);
   async function run(action: () => Promise<void>) {
+    if (writing.current) return;
+    writing.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -107,6 +94,7 @@ export function LearningDashboard({
     } catch (reason: unknown) {
       setError(messageForError(reason));
     } finally {
+      writing.current = false;
       setBusy(false);
     }
   }
@@ -116,18 +104,19 @@ export function LearningDashboard({
       return;
     }
     void run(async () => {
-      setProposal(
-        await createPlanningProposal({
+      const nextProposal = await createPlanningProposal({
           diagnostic_session_id: diagnostic.id,
           preview: true,
           provider_id: "local-deterministic",
           model_id: "planner-sim-v1",
-        }),
-      );
+      });
+      setProposal(nextProposal);
+      setOpenedDraftId(nextProposal.status === "draft" ? nextProposal.id : null);
     });
   }
 
   function checkSources(manual: boolean) {
+
     void run(async () => {
       setSourceRun(
         await createSourceCheck({
@@ -136,11 +125,12 @@ export function LearningDashboard({
           manual,
         }),
       );
-      setCandidates(await getSourceChangeCandidates(skillId, skillVersion));
+      changes.retry();
     });
   }
 
   function beginEdit(unit: PlanningUnitResponse) {
+    setUnitSaved(false);
     setEditing({
       unit,
       title: unit.title,
@@ -161,6 +151,7 @@ export function LearningDashboard({
       .map((item) => item.trim())
       .filter(Boolean);
     void run(async () => {
+      setUnitSaved(false);
       setProposal(
         await updatePlanningUnit(proposal.id, editing.unit.id, {
           title: editing.title,
@@ -171,6 +162,7 @@ export function LearningDashboard({
         }),
       );
       setEditing(null);
+      setUnitSaved(true);
     });
   }
 
@@ -180,8 +172,16 @@ export function LearningDashboard({
     }
     void run(async () => {
       const updated = await updatePlanningStatus(proposal.id, { status });
-      if (updated.status === "saved_preview") setSaved(true);
+      if (updated.id !== proposal.id || updated.status !== status) {
+        setError("未能确认学习计划的状态。请刷新后核对，避免重复提交。");
+        return;
+      }
+      setOpenedDraftId(null);
       setProposal(updated.status === "rejected" ? null : updated);
+      if (updated.status === "saved_preview") {
+        setSaved(true);
+        options.retry();
+      }
     });
   }
 
@@ -193,13 +193,23 @@ export function LearningDashboard({
       const updated = await resolveSourceChangeCandidate(candidateId, {
         decision,
       });
-      setCandidates((current) =>
-        current.map((item) => (item.id === updated.id ? updated : item)),
-      );
+      setResolved(current => [updated, ...current]);
     });
   }
 
-  if (busy && !diagnostic && !proposal) {
+  // An active run needs no planning metadata. Without one, keep the
+  // saved plan → draft → assessment order, including on read failures.
+  function requiredRead() {
+    if (required.loading || required.error) return required;
+    if (ongoing || editedProposal?.status === "saved_preview") return null;
+    if (options.loading || options.error) return options;
+    if (initialRun || plans.length) return null;
+    if (preview.loading || preview.error) return preview;
+    if (proposal?.status === "draft" || proposal?.status === "saved_preview") return null;
+    return assessment;
+  }
+  const blocker = requiredRead();
+  if (blocker?.loading) {
     return (
         <section className="panel loading-panel" role="status" aria-live="polite" aria-busy="true">
         <span className="loading-dot" aria-hidden="true" />
@@ -208,61 +218,128 @@ export function LearningDashboard({
     );
   }
 
-  return (
-    <div className="learning-layout">
-      <section className="learning-main">
-        {saved && <div role="status" className="plan-toast">✓ 学习计划已保存</div>}
-        {error ? (
-          <StatusMessage tone="error" title="暂时无法完成操作">
-            {error}
-          </StatusMessage>
-        ) : null}
+  if (blocker?.error) {
+    return (
+      <StatusMessage tone="error" title="学习入口加载失败">
+        {blocker.error}
+        <button className="primary-button" type="button" onClick={blocker.retry}>重试</button>
+      </StatusMessage>
+    );
+  }
 
-        {!diagnostic ? (
-          <section className="panel empty-state learning-empty">
-            <span className="step-mark">01</span>
-            <h2>先测一测基础</h2>
-            <p>先回答几道题。完成诊断后，就能根据你的起点安排学习计划。</p>
-            <Link className="primary-button" href="/diagnostic">
-              开始诊断
-            </Link>
-          </section>
-        ) : diagnostic.status === "active" ? (
-          <section className="panel empty-state learning-empty">
-            <span className="step-mark">02</span>
-            <h2>诊断仍在进行</h2>
-            <p>请先结束本次诊断，再生成学习计划。</p>
-            <Link className="primary-button" href="/diagnostic">
-              继续诊断
-            </Link>
-          </section>
-        ) : null}
+  if (reviewRequest && (initialRun?.id !== resumeRunId || initialRun?.skill_id !== skillId ||
+      initialRun?.skill_version !== skillVersion ||
+      !reviewSchedule(initialRun).choices.some(item => item.id === resumeTaskId))) {
+    return (
+      <section role="status">
+        <p>这项复习已完成或已失效。已重新读取学习记录，请点击顶部的“复习”。</p>
+        <Link href="/learning">返回学习</Link>
+      </section>
+    );
+  }
 
-        {diagnostic?.status === "ended" && !proposal ? (
-          <section className="panel empty-state learning-empty">
-            <span className="step-mark">03</span>
-            <h2>制定学习计划</h2>
-            <p>
-              计划会根据诊断结果在本机生成。系统无法判断文字回答是否正确，也不会据此认定你已掌握。
-            </p>
-            <button
-              className="primary-button"
-              type="button"
-              disabled={busy}
-              onClick={generateProposal}
-            >
+  const showPlanStart = plans.length > 0;
+  const hasDraft = proposal?.status === "draft";
+  const waitingForSavedPlan = !showPlanStart && proposal?.status === "saved_preview";
+  const needsDiagnostic = !initialRun && !showPlanStart && !hasDraft && !waitingForSavedPlan;
+  const canPlanFromNewDiagnostic =
+    !needsDiagnostic && !preview.loading && !preview.error && diagnostic?.status === "ended" && proposal?.diagnostic_session_id !== diagnostic.id;
+  const planSections = <>
+        {canPlanFromNewDiagnostic ? (
+          <SectionChoice className="lesson-fold" label="按最近一次基础测评制定学习计划">
+            <p>新计划会先保存为草稿。已有计划和学习记录会保留。</p>
+            <button className="text-button" type="button" disabled={busy} onClick={generateProposal}>
               生成学习计划
             </button>
-          </section>
+          </SectionChoice>
         ) : null}
+        {proposal && (!options.loading || saved) ? (
+          <SectionChoice className="lesson-fold plan-preview" key={`${proposal.id}:${proposal.status}`}
+            open={saved || (proposal.status === "draft" && (openedDraftId === proposal.id || (!initialRun && !showPlanStart)))} label={<>{proposal.status === "draft" ? "调整学习计划" : "查看学习计划"} · {proposal.units.length} 个单元 · 预计 {proposal.units.reduce((total, unit) => total + unit.estimated_minutes, 0)} 分钟</>}>
+            <ol className="plan-units">
+              {proposal.units.map((unit) => (
+                <li className="plan-unit" key={unit.id}>
+                  <div className="plan-sequence">
+                    {String(unit.sequence).padStart(2, "0")}
+                  </div>
+                  <div className="plan-unit-content">
+                    <header>
+                      <div>
+                        <span>{unit.estimated_minutes} 分钟</span>
+                        <h3>{unit.title === "入口阶段综合证据检查" ? "综合练习与复习" : unit.title}</h3>
+                      </div>
+                      {proposal.status === "draft" ? (
+                        <button
+                          className="text-button"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => beginEdit(unit)}
+                        >
+                          修改安排
+                        </button>
+                      ) : null}
+                    </header>
+                    <p>{unit.objective.startsWith("汇总解释、双语言代码文本") ? "用两种语言完成练习，解释你的选择，再按计划复习。" : unit.objective}</p>
+                    <SectionChoice className="lesson-fold" label="学习要求与参考资料">
+                    <dl>
+                      <div>
+                        <dt>为什么安排</dt>
+                        <dd>{unit.reason}</dd>
+                      </div>
+                      <div>
+                        <dt>完成标准</dt>
+                        <dd>
+                          <ul>
+                            {unit.completion_criteria.map((criterion) => (
+                              <li key={criterion}>{criterion}</li>
+                            ))}
+                          </ul>
+                        </dd>
+                      </div>
+                    </dl>
+                    <div className="source-links">
+                      <strong>来源</strong>
+                      {unit.sources.map((source) => (
+                        <a
+                          href={source.url}
+                          key={source.id}
+                          rel="noreferrer"
+                          target="_blank"
+                        >
+                          {source.publisher} · {source.title}
+                        </a>
+                      ))}
+                    </div>
+                    </SectionChoice>
+                  </div>
+                </li>
+              ))}
+            </ol>
 
-        <LearningExecutionPanel
-          key={`${proposal?.id ?? "no-plan"}:${proposal?.updated_at ?? "none"}`}
-          skillId={skillId}
-          skillVersion={skillVersion}
-        />
-
-        <details className="lesson-fold"><summary>检查资料更新</summary>
+            {proposal.status === "draft" ? (
+              <div className="plan-actions">
+                <button
+                  className="primary-button"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setStatus("saved_preview")}
+                >
+                  保存学习计划
+                </button>
+                <button
+                  className="end-link"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => { if (window.confirm("放弃这份学习计划草稿？放弃后不能继续编辑或保存这份草稿，已有学习记录会保留。")) setStatus("rejected"); }}
+                >
+                  放弃学习计划草稿
+                </button>
+              </div>
+            ) : null}
+          </SectionChoice>
+        ) : null}
+        <SectionChoice className="lesson-fold" label="检查资料更新">
+        {sourceError ? <StatusMessage tone="error" title="无法读取资料更新">{sourceError}<button type="button" className="text-button" onClick={changes.retry}>重试</button></StatusMessage> : null}
         <section className="panel learning-control" aria-labelledby="learning-basis-title">
           <div>
             <span className="preview-badge">学习资料</span>
@@ -276,7 +353,7 @@ export function LearningDashboard({
               className="primary-button"
               type="button"
               disabled={busy}
-              onClick={() => checkSources(false)}
+              onClick={() => { if (window.confirm("检查学习资料更新？需要更新时会访问参考资料网站，并保存检查记录。")) checkSources(false); }}
             >
               检查更新
             </button>
@@ -284,7 +361,7 @@ export function LearningDashboard({
               className="text-button"
               type="button"
               disabled={busy}
-              onClick={() => checkSources(true)}
+              onClick={() => { if (window.confirm("重新检查学习资料？将请求访问参考资料网站，并保存检查记录。")) checkSources(true); }}
             >
               重新检查
             </button>
@@ -322,99 +399,129 @@ export function LearningDashboard({
               )
               .map((item) => (
                 <p key={item.source_id}>
-                  {item.source_title}：{item.error_message}。最近成功：
+                  {item.source_title}：{item.error_message ?? "详情待补"}
+                  <CopyErrorNumber text={item.error_message ?? ""} /> 上次检查成功时间：
                   {item.last_success_at ?? "尚无成功记录"}
                 </p>
               ))}
           </section>
         ) : null}
 
-        </details>
-        {proposal ? (
-          <details className="lesson-fold plan-preview" key={proposal.status} open={proposal.status === "draft"}>
-            <summary>{proposal.status === "draft" ? "调整学习计划" : "查看学习计划"} · {proposal.units.length} 个单元</summary>
-            <ol className="plan-units">
-              {proposal.units.map((unit) => (
-                <li className="plan-unit" key={unit.id}>
-                  <div className="plan-sequence">
-                    {String(unit.sequence).padStart(2, "0")}
+        </SectionChoice>
+      {candidates.some((item) => item.status === "pending") ? (
+        <SectionChoice className="lesson-fold" label="有资料更新待确认">
+          <section className="panel candidate-list">
+            <span className="eyebrow">待确认</span>
+            <h2>资料更新</h2>
+            {candidates
+              .filter((item) => item.status === "pending")
+              .map((candidate) => (
+                <article key={candidate.id}>
+                  <strong>{candidate.source_title}</strong>
+                  <p>{candidate.summary}</p>
+                  <div className="answer-actions">
+                    <button
+                      className="text-button"
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        handleCandidate(candidate.id, "accepted")
+                      }
+                    >
+                      确认更新
+                    </button>
+                    <button
+                      className="text-button"
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        handleCandidate(candidate.id, "dismissed")
+                      }
+                    >
+                      忽略
+                    </button>
                   </div>
-                  <div className="plan-unit-content">
-                    <header>
-                      <div>
-                        <span>{unit.estimated_minutes} 分钟</span>
-                        <h3>{unit.title === "入口阶段综合证据检查" ? "综合练习与复习" : unit.title}</h3>
-                      </div>
-                      {proposal.status === "draft" ? (
-                        <button
-                          className="text-button"
-                          type="button"
-                          disabled={busy}
-                          onClick={() => beginEdit(unit)}
-                        >
-                          修改安排
-                        </button>
-                      ) : null}
-                    </header>
-                    <p>{unit.objective.startsWith("汇总解释、双语言代码文本") ? "用两种语言完成练习，解释你的选择，再按计划复习。" : unit.objective}</p>
-                    <details className="lesson-fold"><summary>学习要求与参考资料</summary>
-                    <dl>
-                      <div>
-                        <dt>为什么安排</dt>
-                        <dd>{unit.reason}</dd>
-                      </div>
-                      <div>
-                        <dt>完成标准</dt>
-                        <dd>
-                          <ul>
-                            {unit.completion_criteria.map((criterion) => (
-                              <li key={criterion}>{criterion}</li>
-                            ))}
-                          </ul>
-                        </dd>
-                      </div>
-                    </dl>
-                    <div className="source-links">
-                      <strong>来源</strong>
-                      {unit.sources.map((source) => (
-                        <a
-                          href={source.url}
-                          key={source.id}
-                          rel="noreferrer"
-                          target="_blank"
-                        >
-                          {source.publisher} · {source.title}
-                        </a>
-                      ))}
-                    </div>
-                    </details>
-                  </div>
-                </li>
+                </article>
               ))}
-            </ol>
-
-            {proposal.status === "draft" ? (
-              <div className="plan-actions">
-                <button
-                  className="primary-button"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setStatus("saved_preview")}
-                >
-                  保存计划
-                </button>
-                <button
-                  className="end-link"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setStatus("rejected")}
-                >
-                  放弃计划
-                </button>
-              </div>
-            ) : null}
-          </details>
+          </section>
+        </SectionChoice>
+      ) : null}
+  </>;
+  return (
+    <div className="learning-layout">
+      <section className="learning-main">
+        {unitSaved && !editing && <SaveToast>学习单元已保存。</SaveToast>}
+        {saved && <div role="status" className="plan-toast">学习计划已保存</div>}
+        {error ? (
+          <StatusMessage tone="error" title="暂时无法完成操作">
+            {error}
+          </StatusMessage>
         ) : null}
+
+        {initialRun || showPlanStart ? (
+          <LearningExecutionPanel
+            initialRun={initialRun}
+            plans={plans}
+            latestDiagnosticAt={diagnostic?.created_at}
+            resumeRunId={resumeRunId}
+            resumeTaskId={resumeTaskId}
+            planSections={planSections}
+          />
+        ) : null}
+        {!initialRun && !showPlanStart && <SectionGroup persistent>
+          {!proposal && <SectionChoice label="开始学习">
+        {needsDiagnostic && !diagnostic ? (
+          <section className="panel empty-state learning-empty">
+            <h2>先完成基础测评</h2>
+            <p>先回答几道题。完成基础测评后，就能根据你的起点安排学习计划。</p>
+            <Link className="primary-button" href="/diagnostic">
+              开始测评
+            </Link>
+          </section>
+        ) : needsDiagnostic && diagnostic?.status === "active" ? (
+          <section className="panel empty-state learning-empty">
+            <h2>基础测评尚未结束</h2>
+            <p>请先结束本次基础测评，再生成学习计划。</p>
+            <Link className="primary-button" href="/diagnostic">
+              继续测评
+            </Link>
+          </section>
+        ) : null}
+
+        {needsDiagnostic && diagnostic?.status === "ended" ? (
+          <section className="panel empty-state learning-empty">
+            <h2>制定学习计划</h2>
+            <p>
+              系统会根据基础测评结果生成学习计划。文字回答只用于安排练习，不能证明你已掌握。
+            </p>
+            <button
+              className="primary-button"
+              type="button"
+              disabled={busy}
+              onClick={generateProposal}
+            >
+              生成学习计划
+            </button>
+          </section>
+        ) : null}
+        {needsDiagnostic && diagnostic && !["active", "ended"].includes(diagnostic.status) ? (
+          <section className="panel empty-state learning-empty">
+            <h2>查看基础测评记录</h2>
+            <p>当前没有可用的学习计划。可以查看基础测评记录，或重新测评。</p>
+            <Link className="primary-button" href="/diagnostic">查看基础测评记录</Link>
+          </section>
+        ) : null}
+
+          </SectionChoice>}
+          {planSections}
+        </SectionGroup>}
+        {waitingForSavedPlan && !options.loading && !options.error ? (
+          <button className="primary-button" type="button" disabled={busy} onClick={options.retry}>读取已保存的学习计划</button>
+        ) : null}
+        {[options, preview, assessment].map((item, index) => item.error &&
+          <p role="alert" key={index}>{["学习计划", "计划草稿", "基础测评"][index]}读取失败。{item.error}
+            <button className="text-button" type="button" onClick={item.retry}>重试</button>
+          </p>)}
 
         {editing ? (
           <form className="panel plan-editor" onSubmit={saveUnit}>
@@ -495,44 +602,6 @@ export function LearningDashboard({
         ) : null}
       </section>
 
-      {candidates.some((item) => item.status === "pending") ? (
-        <details className="lesson-fold"><summary>有资料更新待确认</summary>
-          <section className="panel candidate-list">
-            <span className="eyebrow">待确认</span>
-            <h2>资料更新</h2>
-            {candidates
-              .filter((item) => item.status === "pending")
-              .map((candidate) => (
-                <article key={candidate.id}>
-                  <strong>{candidate.source_title}</strong>
-                  <p>{candidate.summary}</p>
-                  <div className="answer-actions">
-                    <button
-                      className="text-button"
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        handleCandidate(candidate.id, "accepted")
-                      }
-                    >
-                      确认更新
-                    </button>
-                    <button
-                      className="text-button"
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        handleCandidate(candidate.id, "dismissed")
-                      }
-                    >
-                      忽略
-                    </button>
-                  </div>
-                </article>
-              ))}
-          </section>
-        </details>
-      ) : null}
     </div>
   );
 }

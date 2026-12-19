@@ -30,6 +30,11 @@ class OfflineE2EMarketTransport:
     def __init__(self) -> None:
         self.response_mode = "success"
 
+    balance_body = b'{"is_available":true,"balance_infos":[{"currency":"CNY","total_balance":"1"}]}'
+
+    def balance(self, api_key: str) -> HttpResponse:
+        return HttpResponse(200, {}, self.balance_body, "https://api.deepseek.com/user/balance")
+
     def get(self, url: str, allowed_hosts: set[str]) -> HttpResponse:
         assert url.startswith("https://")
         assert any(host in url for host in allowed_hosts)

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-type Point = { x: number; y: number; time: number; background: boolean };
+type Point = { x: number; y: number; time: number };
 
 export function StudyFlow() {
   const trail = useRef<HTMLCanvasElement>(null);
@@ -14,52 +14,43 @@ export function StudyFlow() {
     if (!ink || !field) return;
     const motion = matchMedia("(prefers-reduced-motion: no-preference)");
     let points: Point[] = [];
-    // Draw ten units per CSS pixel so the tiny prism faces stay antialiased.
+    // Draw ten units per CSS pixel so the tiny cylinders stay antialiased.
     const scale = 10;
     const diameter = 304;
     const center = diameter / 2;
     const reach = 138;
     let pointer: Point | undefined;
     let lastPaint = 0;
-    // Cache the lit faces once instead of rebuilding each prism on every frame.
+    // Cache the lit cylinders once instead of rebuilding each shape on every frame.
     const atlas = document.createElement("canvas");
     atlas.width = 40 * 30;
     atlas.height = 48;
     const sprite = atlas.getContext("2d");
     if (!sprite) return;
-    const tile = new Path2D();
-    for (let i = 0; i < 6; i++) {
-      const angle = i * Math.PI / 3;
-      tile.lineTo(8.7 * Math.sin(angle), 8.7 * Math.cos(angle));
-    }
-    tile.closePath();
-    const glass = sprite.createLinearGradient(-6, -8, 6, 8);
-    glass.addColorStop(0, "rgba(255,255,255,.98)");
-    glass.addColorStop(1, "rgba(195,222,255,.78)");
-    const facets = ["#607faa", "#8aadda", "#bddaff"];
-    const corners = [0, 1, 2, 3].map(i => ({
-      x: 8.7 * Math.cos((i * 60 - 30) * Math.PI / 180),
-      y: 8.7 * Math.sin((i * 60 - 30) * Math.PI / 180),
-    }));
+    const cap = new Path2D();
+    cap.ellipse(0, 0, 8, 4.5, 0, 0, Math.PI * 2);
+    const glass = sprite.createLinearGradient(-6, -4, 6, 4);
+    glass.addColorStop(0, "#fff");
+    glass.addColorStop(1, "#c3deff");
+    const wall = sprite.createLinearGradient(-8, 0, 8, 0);
+    wall.addColorStop(0, "#80a4d4");
+    wall.addColorStop(.3, "#cbe4ff");
+    wall.addColorStop(.75, "#8aadda");
+    wall.addColorStop(1, "#607faa");
     for (let height = 0; height < 30; height++) {
       sprite.save();
-      sprite.translate(height * 40 + 12, 34);
-      sprite.translate(0, -height);
-      for (let i = 0; i < facets.length; i++) {
-        const a = corners[i], b = corners[i + 1];
-        sprite.beginPath();
-        sprite.moveTo(a.x, a.y);
-        sprite.lineTo(b.x, b.y);
-        sprite.lineTo(b.x + height * .3, b.y + height);
-        sprite.lineTo(a.x + height * .3, a.y + height);
-        sprite.closePath();
-        sprite.fillStyle = facets[i];
-        sprite.fill();
-      }
+      sprite.translate(height * 40 + 12, 34 - height);
+      sprite.beginPath();
+      sprite.moveTo(-8, 0);
+      sprite.lineTo(8, 0);
+      sprite.ellipse(0, height, 8, 4.5, 0, 0, Math.PI);
+      sprite.closePath();
+      sprite.fillStyle = wall;
+      sprite.fill();
       sprite.fillStyle = glass;
-      sprite.fill(tile);
+      sprite.fill(cap);
       sprite.strokeStyle = "rgba(255,255,255,.85)";
-      sprite.stroke(tile);
+      sprite.stroke(cap);
       sprite.restore();
     }
     let frame = 0;
@@ -68,11 +59,13 @@ export function StudyFlow() {
     const clear = () => {
       cancelAnimationFrame(frame);
       frame = 0;
+      lastPaint = 0;
       points = [];
       dirty = undefined;
       pointer = undefined;
       field.canvas.style.opacity = "0";
-      for (const ctx of [ink, field]) ctx.clearRect(0, 0, innerWidth, innerHeight);
+      ink.clearRect(0, 0, innerWidth, innerHeight);
+      field.clearRect(0, 0, diameter, diameter);
     };
     const resize = () => {
       clear();
@@ -86,7 +79,7 @@ export function StudyFlow() {
 
     const draw = (now: number) => {
       frame = 0;
-      if (!pointer) return;
+      if (!pointer || document.hidden || !motion.matches) return;
       if (!points.length && now - lastPaint < 40) {
         frame = requestAnimationFrame(draw);
         return;
@@ -99,15 +92,14 @@ export function StudyFlow() {
       points = points.filter(p => now - p.time < 680);
 
       field.clearRect(0, 0, diameter, diameter);
-      field.canvas.style.opacity = pointer.background ? "1" : "0";
-      if (pointer.background) {
+      field.canvas.style.opacity = "1";
+      {
         const settle = Math.exp(-Math.max(0, now - pointer.time) / 145);
         const px = pointer.x * scale, py = pointer.y * scale;
         const left = px - center, top = py - center;
         field.canvas.style.transform = "translate(" + left / scale + "px," + top / scale + "px)";
-        const radius = 9;
-        const width = Math.sqrt(3) * radius;
-        const rowHeight = radius * 1.5;
+        const width = 19;
+        const rowHeight = 15;
         for (let row = Math.floor(top / rowHeight); row * rowHeight < top + diameter; row++) {
           const offset = (row % 2) * width / 2;
           for (let col = Math.floor((left - offset) / width); col * width + offset < left + diameter; col++) {
@@ -128,7 +120,7 @@ export function StudyFlow() {
         }
       }
       if (!points.length) {
-        if (pointer.background) frame = requestAnimationFrame(draw);
+        frame = requestAnimationFrame(draw);
         return;
       }
 
@@ -162,29 +154,53 @@ export function StudyFlow() {
       frame = requestAnimationFrame(draw);
     };
 
+    const protectedArea = ".study-frame, .motto h1 span, .quote-letter, nav, aside, dialog, button, a, input, textarea, select";
+    const overContent = (event: PointerEvent) =>
+      event.target instanceof Element && !!event.target.closest(protectedArea);
+    const enter = (event: PointerEvent) => {
+      if (pointer && overContent(event)) clear();
+    };
     const follow = (event: PointerEvent) => {
-      if (!motion.matches || event.pointerType !== "mouse") return;
+      if (document.hidden || !motion.matches || event.pointerType !== "mouse") return;
+      if (overContent(event) || document.querySelector("dialog[open]")) {
+        if (pointer) clear();
+        return;
+      }
       const time = performance.now();
-      const background = event.target instanceof Element &&
-        !event.target.closest(".study-frame, .study-shortcuts, .mobile-home-actions, nav, aside, dialog");
       if (frame && points.length && time - points[points.length - 1].time < 7) points.pop();
-      pointer = { x: event.clientX, y: event.clientY, time, background };
+      pointer = { x: event.clientX, y: event.clientY, time };
       points.push(pointer);
       if (!frame) frame = requestAnimationFrame(draw);
     };
+    const shell = field.canvas.parentElement;
+    const visibility = () => {
+      clear();
+      shell?.toggleAttribute("data-drawing-paused", document.hidden);
+    };
+    const dialogs = new MutationObserver(() => {
+      if (pointer && document.querySelector("dialog[open]")) clear();
+    });
+    dialogs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ["open"] });
     resize();
+    visibility();
+    window.addEventListener("pointerover", enter, true);
+    window.addEventListener("scroll", clear, true);
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", follow, { passive: true });
     document.documentElement.addEventListener("pointerleave", clear);
-    document.addEventListener("visibilitychange", clear);
+    document.addEventListener("visibilitychange", visibility);
     window.addEventListener("blur", clear);
     motion.addEventListener("change", clear);
     return () => {
       clear();
+      dialogs.disconnect();
+      shell?.removeAttribute("data-drawing-paused");
+      window.removeEventListener("pointerover", enter, true);
+      window.removeEventListener("scroll", clear, true);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", follow);
       document.documentElement.removeEventListener("pointerleave", clear);
-      document.removeEventListener("visibilitychange", clear);
+      document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("blur", clear);
       motion.removeEventListener("change", clear);
     };

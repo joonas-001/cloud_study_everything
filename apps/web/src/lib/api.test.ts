@@ -158,16 +158,18 @@ describe("diagnostic API helpers", () => {
     vi.unstubAllGlobals();
   });
 
-  it("keeps server error messages available to the interface", () => {
-    expect(messageForError(new ApiError(409, "conflict", "已有活动会话"))).toBe(
-      "已有活动会话",
-    );
+  it("does not publish arbitrary server messages or codes", () => {
+    const text = messageForError(new ApiError(409, "unknown_user_secret", "token=private"));
+    expect(text).toMatch(/避免重复提交.*错误编号 cs_409_/);
+    expect(text).not.toMatch(/secret|token|private/);
+    expect(messageForError(new Error("local path"))).not.toContain("local path");
+    expect(messageForError(new TypeError("Failed to fetch"))).toContain("cs_net");
   });
 
-  it("does not mislabel a browser connection failure as a local-only error", () => {
-    expect(messageForError(new TypeError("Failed to fetch"))).toBe(
-      "连接失败，请检查网络和服务是否正常后重试。",
-    );
+
+  it("distinguishes blocked payments from requests without a known result", () => {
+    expect(messageForError(new ApiError(409, "balance_insufficient", "secret"))).toContain("余额不足");
+    expect(messageForError(new ApiError(500, "constructor", "secret"))).not.toContain("secret");
   });
 
   it("requires the caller to send the explicit market synthesis confirmation", async () => {

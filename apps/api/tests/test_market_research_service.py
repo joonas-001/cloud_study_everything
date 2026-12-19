@@ -55,6 +55,11 @@ class FakeMarketTransport:
         self.long_body_tail: str | None = None
         self.response_model_id: str | None = "deepseek-v4-flash"
 
+    balance_body = b'{"is_available":true,"balance_infos":[{"currency":"CNY","total_balance":"1"}]}'
+
+    def balance(self, api_key: str) -> HttpResponse:
+        return HttpResponse(200, {}, self.balance_body, "https://api.deepseek.com/user/balance")
+
     def get(self, url: str, allowed_hosts: set[str]) -> HttpResponse:
         assert url.startswith("https://")
         assert any(host in url for host in allowed_hosts)
@@ -260,7 +265,13 @@ def test_official_sources_deepseek_synthesis_and_human_review_are_audited(
     assert len(run["outbound_material_preview"]["materials"]) == 4
     assert "api_credentials" in run["outbound_material_preview"]["excluded_data_categories"]
 
+    preview = service.overview()["budget"]
+    assert preview["maximum_call_micros"] == 60000
+    assert preview["run_id"] == run["id"]
+    assert api_key not in json.dumps(preview)
     synthesized = service.synthesize(run["id"], confirm_external_ai=True)
+    assert transport.post_payloads == [preview["request_preview"]]
+    assert service.overview()["budget"]["retry_at"]
     assert synthesized["status"] == "review_pending"
     assert synthesized["model_id"] == "deepseek-v4-flash"
     assert synthesized["response_model_id"] == "deepseek-v4-flash"
@@ -511,6 +522,30 @@ def test_external_ai_switch_and_explicit_confirmations_are_hard_gates(tmp_path: 
     with pytest.raises(MarketResearchError, match="发送开关已关闭"):
         service.synthesize(run["id"], confirm_external_ai=True)
     assert transport.post_payloads == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b'{"is_available":false}',
+        b'{"is_available":true,"balance_infos":[{"currency":"CNY","total_balance":"0.05999"}]}',
+        b'{"is_available":true,"balance_infos":[{"currency":"USD","total_balance":"99"}]}',
+        b'{"is_available":true,"balance_infos":[{"currency":"CNY","total_balance":"NaN"}]}',
+        b"not-json",
+    ],
+)
+def test_balance_blocks_paid_request_but_allows_metadata(tmp_path: Path, body: bytes) -> None:
+    service, transport, profile_id, _, _ = _service(tmp_path)
+    transport.balance_body = body
+    run = service.create_run(provider_profile_id=profile_id, confirm_external_sources=True)
+    with pytest.raises(MarketResearchError, match="余额"):
+        service.synthesize(run["id"], confirm_external_ai=True)
+    assert not transport.post_payloads
+    assert service.complete_metadata_only(run["id"])["accounted_cost_micros"] == 0
+    assert any(
+        event["event_type"] == "balance_check_blocked"
+        for event in service.history(limit=10)["events"]
+    )
 
 
 def test_unverifiable_official_pricing_stops_before_paid_call(tmp_path: Path) -> None:

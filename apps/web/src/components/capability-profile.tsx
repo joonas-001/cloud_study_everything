@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionChoice, SectionGroup } from "./section-group";
 import { studyStatus } from "@/lib/evidence";
 
 import { useState } from "react";
@@ -11,6 +12,8 @@ import type {
 import { exportCapabilityProfile, messageForError } from "@/lib/api";
 import {
   DIMENSION_COPY,
+  checkDescription,
+  EVIDENCE_STRENGTH_COPY,
   EVIDENCE_LEVEL_COPY,
   REVIEW_FLAG_COPY,
   type EvidenceDimensionId,
@@ -38,7 +41,7 @@ function capabilityFlags(capability: CapabilityProfileItemResponse): string[] {
   return Array.from(new Set(capability.dimensions.flatMap((item) => item.review_flags)));
 }
 
-export function CapabilityProfile({
+export function ProfileExport({
   profile,
 }: Readonly<{ profile: CapabilityProfileResponse }>) {
   const [exporting, setExporting] = useState<"json" | "csv" | null>(null);
@@ -62,20 +65,9 @@ export function CapabilityProfile({
     }
   }
 
-  const summary = profile.summary;
-  const alignment = profile.plan_alignment;
-  const shadow = profile.shadow_evaluation;
-
   return (
-    <section className="capability-profile print-surface" aria-labelledby="capability-profile-title">
-      <header className="capability-profile__header">
-        <div>
-          <span className="eyebrow">能力档案</span>
-          <h2 id="capability-profile-title">能力详情</h2>
-          <p>
-            档案只汇总当前执行与课程版本的结构化证据，不包含提交正文、密钥、金额，也不生成证书或公开链接。
-          </p>
-        </div>
+    <>
+      <p>仅导出本次学习的能力档案，不包含回答正文、密钥或金额。</p>
         <div className="capability-profile__actions no-print" aria-label="档案导出操作">
           <button
             className="secondary-button"
@@ -97,13 +89,34 @@ export function CapabilityProfile({
             本地打印
           </button>
         </div>
-      </header>
-
       {exportError ? (
         <p className="error-banner" role="alert">
           {exportError}
         </p>
       ) : null}
+
+    </>
+  );
+}
+
+export function CapabilityProfile({
+  profile,
+}: Readonly<{ profile: CapabilityProfileResponse }>) {
+  const summary = profile.summary;
+  const alignment = profile.plan_alignment;
+  const shadow = profile.shadow_evaluation;
+
+  return (
+    <section className="capability-profile print-surface" aria-labelledby="capability-profile-title">
+      <header className="capability-profile__header">
+        <div>
+          <span className="eyebrow">能力档案</span>
+          <h2 id="capability-profile-title">能力详情</h2>
+          <p>
+            档案只汇总当前执行与课程版本的结构化证据，不包含提交正文、密钥、金额，也不生成证书或公开链接。
+          </p>
+        </div>
+      </header>
 
       <div className="capability-profile__scope" aria-label="档案精确范围">
         <div>
@@ -169,17 +182,14 @@ export function CapabilityProfile({
       </section>
 
       <div className="capability-domain-list">
+        <SectionGroup>
         {profile.domains.map((domain) => {
           const evidenced = domain.capabilities.filter(capabilityEvidenceCount).length;
           return (
-            <details className="capability-domain" key={domain.id} open={evidenced > 0}>
-              <summary>
-                <span>
-                  <strong>{domain.title}</strong>
-                  <small>{domain.id} · {domain.capabilities.length} 个范围</small>
-                </span>
-                <span>{evidenced} 个已有记录</span>
-              </summary>
+            <SectionChoice className="capability-domain" key={domain.id} open={evidenced > 0}
+              label={domain.title}>
+              <h3 className="domain-print-title">{domain.title}</h3>
+              <p>{domain.id} · {domain.capabilities.length} 个范围 · {evidenced} 个已有记录</p>
               <div className="capability-domain__grid">
                 {domain.capabilities.map((capability) => (
                   <article className="capability-card" key={capability.id}>
@@ -205,7 +215,7 @@ export function CapabilityProfile({
                       ) : null}
                       {capabilityFlags(capability).map((flag) => (
                         <span key={flag}>
-                          待办：{REVIEW_FLAG_COPY[flag as keyof typeof REVIEW_FLAG_COPY] ?? flag}
+                          待办：{REVIEW_FLAG_COPY[flag as keyof typeof REVIEW_FLAG_COPY] ?? "待核对"}
                         </span>
                       ))}
                     </div>
@@ -220,13 +230,12 @@ export function CapabilityProfile({
                     <p className="capability-card__proof"><strong>能证明：</strong>{capability.can_prove}</p>
                     <p className="capability-card__limit"><strong>不能证明：</strong>{capability.cannot_prove[0]}</p>
                     {capability.evidence.length ? (
-                      <details className="capability-card__records">
-                        <summary>查看练习和检查结果</summary>
+                      <SectionChoice className="capability-card__records" label="查看练习和检查结果">
                         <ol>
                           {capability.evidence.map((item) => (
                             <li key={item.id}>
-                              <strong>{DIMENSION_COPY[item.dimension as EvidenceDimensionId]?.title ?? item.dimension} · {item.strength}</strong>
-                              <span>{item.method} / {item.result} / {item.language}</span>
+                              <strong>{DIMENSION_COPY[item.dimension as EvidenceDimensionId]?.title ?? "相关能力"} · {EVIDENCE_STRENGTH_COPY[item.strength as keyof typeof EVIDENCE_STRENGTH_COPY] ?? "暂无记录"}</strong>
+                              <span>{checkDescription(item.method, item.result)}{item.language === "cpp" ? " · C++" : item.language === "python" ? " · Python" : ""}</span>
                               <small>
                                 {formatTime(item.created_at)} · {item.expired ? "已过期" : `有效至 ${formatTime(item.expires_at)}`}
                               </small>
@@ -240,14 +249,15 @@ export function CapabilityProfile({
                             </li>
                           ))}
                         </ol>
-                      </details>
+                      </SectionChoice>
                     ) : null}
                   </article>
                 ))}
               </div>
-            </details>
+            </SectionChoice>
           );
         })}
+        </SectionGroup>
       </div>
 
       <section className="shadow-evaluation" aria-labelledby="shadow-evaluation-title">

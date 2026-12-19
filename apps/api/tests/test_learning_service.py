@@ -212,6 +212,9 @@ def test_source_failure_notifies_without_blocking_and_change_requires_review(
 
     assert failed_run["status"] == "completed_with_failures"
     assert failed_run["failed_count"] == 1
+    failed = next(row for row in failed_run["results"] if row["status"] == "failed")
+    assert "src_01" in failed["error_message"]
+    assert any(row["title"] == "部分资料暂时无法检查" for row in notifications.list_notifications())
     assert sum(result["status"] == "baseline_created" for result in failed_run["results"]) == 3
     assert sum(result["status"] == "failed" for result in failed_run["results"]) == 1
     assert any(
@@ -437,6 +440,15 @@ def test_email_preferences_read_and_archive_cancel_optional_mail(
     )
     assert service.process_outbox()["sent"] == 1
     assert sender.subjects == ["必要通知"]
+    service.create(
+        category="source_update",
+        severity="required",
+        title="发现需要审查的来源变化",
+        message="请核对资料。",
+    )
+    assert service.process_outbox()["sent"] == 1
+    assert sender.subjects[-1] == "请核对资料变化"
+    assert any(row["title"] == sender.subjects[-1] for row in service.list_notifications())
     assert service.send_test_email()["email_status"] == "sent"
     assert sender.subjects[-1] == "云奕学 · 测试邮件"
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalDialog } from "./modal-dialog";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
@@ -29,10 +30,12 @@ export function StudyShortcuts() {
         获取 APP
       </button>
     </div>
-    <dialog ref={download} className="home-popup" aria-labelledby="download-title">
+    <ModalDialog ref={download} className="home-popup" aria-labelledby="download-title">
       <h2 id="download-title">{platform}暂未发布</h2>
-      <p>{platform === "桌面端" ? "目前可以在电脑浏览器中使用云奕学。" : "目前没有手机安装包。若已在手机浏览器中打开本站，可从浏览器菜单添加到主屏幕。"}</p>
+      <p>{platform === "桌面端"
+        ? "你可以继续在电脑浏览器中使用云奕学，也可以将当前页面加入书签。"
+        : "你可以继续在手机浏览器中使用云奕学。如果浏览器菜单提供“添加到主屏幕”，也可以用它创建快捷入口。"}</p>
       <form method="dialog"><button className="primary-button">知道了</button></form>
-    </dialog>
+    </ModalDialog>
   </>;
 }

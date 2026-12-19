@@ -101,12 +101,19 @@ export function formatNotificationTime(value: string): string {
   }).format(date);
 }
 
-export const INBOX_UPDATED_EVENT = "cloud-study:inbox-updated";
-
-export function announceInboxUpdated(): void {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event(INBOX_UPDATED_EVENT));
-  }
+export function visibleNotifications(
+  notifications: readonly NotificationResponse[],
+  unreadOnly: boolean,
+  category: InboxCategoryId | "all",
+) {
+  const timestamp = (value: string) => {
+    const time = Date.parse(value);
+    return Number.isFinite(time) ? time : -Infinity;
+  };
+  return notifications.filter(item =>
+    (!unreadOnly || item.read_at === null) &&
+    (category === "all" || classifyNotification(item) === category),
+  ).sort((a, b) => timestamp(b.created_at) - timestamp(a.created_at));
 }
 
 export function testEmailFeedback(status: NotificationResponse["email_status"]) {
@@ -120,6 +127,6 @@ export function testEmailFeedback(status: NotificationResponse["email_status"]) 
     case "cancelled":
       return { tone: "warning", text: "已取消发送测试邮件。" } as const;
     default:
-      return { tone: "warning", text: "测试邮件未发送，请先开启邮件提醒并保存设置。" } as const;
+      return { tone: "warning", text: "暂时无法确认发送状态。请先查看通知，避免重复发送。" } as const;
   }
 }
