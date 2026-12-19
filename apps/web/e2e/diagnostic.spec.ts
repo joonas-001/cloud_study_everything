@@ -238,7 +238,7 @@ test("completes the guarded diagnostic preview and preserves corrections", async
     page.getByRole("heading", { level: 1, name: "基础测评", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("switch", { name: "允许外部 AI" })).toHaveCount(0);
-  await page.getByRole("button", { name: "开始测评" }).click();
+  await page.getByRole("button", { name: /^(开始|重新)测评$/ }).click();
 
   await expect(page.getByText("回答不会发送给 AI")).toBeVisible();
   await page.screenshot({
@@ -287,7 +287,12 @@ test("completes the guarded diagnostic preview and preserves corrections", async
     name: "生成学习计划",
   });
   const planningTitle = page.getByText(/调整学习计划 ·/);
-  await expect(generateButton.or(planningTitle)).toBeVisible();
+  const fromLatest = page.getByRole("button", { name: "按最近一次基础测评制定学习计划" });
+  async function openGenerator() {
+    await expect(generateButton.or(planningTitle).or(fromLatest).first()).toBeVisible();
+    if (await fromLatest.isVisible() && !(await generateButton.isVisible())) await fromLatest.click();
+  }
+  await openGenerator();
   if (await generateButton.isVisible()) {
     await generateButton.click();
   }
@@ -302,6 +307,7 @@ test("completes the guarded diagnostic preview and preserves corrections", async
   });
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "放弃学习计划草稿" }).click();
+  await openGenerator();
   await expect(generateButton).toBeVisible();
   await generateButton.click();
   await expect(planningTitle).toBeVisible();
@@ -434,12 +440,13 @@ test("completes the guarded diagnostic preview and preserves corrections", async
   await page.getByRole("button", { name: "结束本次学习" }).click();
   await expect(page.getByText(/本次学习已结束，无法恢复/)).toBeVisible();
 
-  await page.goto("/readiness");
+  await page.goto(`/readiness?run=${latestRun.id}`);
   await expect(
     page.getByRole("heading", { name: "选择学习目标" }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "保存目标" })).toBeEnabled();
+  await expect(page.getByLabel("能力范围")).toHaveValue(latestRun.id);
   await page.getByLabel("当前目标").selectOption("exam");
+  await expect(page.getByRole("button", { name: "保存目标" })).toBeEnabled();
   await page.getByRole("button", { name: "保存目标" }).click();
   await expect(page.getByText("已保存：准备考试")).toBeVisible();
   await expect(
@@ -463,7 +470,8 @@ test("completes the guarded diagnostic preview and preserves corrections", async
   await expect(page.getByText("已保存：就业准备")).toBeVisible();
   await page.getByRole("button", { name: "看看还差什么" }).click();
 
-  await page.goto("/experiments");
+  await page.goto(`/experiments?run=${latestRun.id}`);
+  await expect(page.getByLabel("能力范围")).toHaveValue(latestRun.id);
   await expect(
     page.getByRole("heading", {
       name: "制定计划",
