@@ -16,14 +16,13 @@ const OPTIONAL_FIELD_LABELS: Record<OptionalField, string> = {
   operation_type: "操作类型",
   skill_version: "精确技能版本",
   request_audit_id: "请求编号",
-  reason_code: "原因码",
+  reason_code: "错误编号",
   event_names: "相关操作",
   runner_details: "Runner 协议与运行时",
 };
 const DEFAULT_OPTIONAL_FIELDS: Array<OptionalField> = [
   "page_route",
   "operation_type",
-  "skill_version",
   "runner_details",
 ];
 
@@ -42,6 +41,14 @@ export function IssueReportPanel() {
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
 
+  const badAudit = !!auditId &&
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(auditId);
+  const badReason = !!reasonCode &&
+    !/^[a-z][a-z0-9_]{0,63}$/.test(reasonCode);
+
+  const invalidAudit = included.includes("request_audit_id") && badAudit;
+  const invalidReason = included.includes("reason_code") && badReason;
+
   function payloadFor(nextIncluded: Array<OptionalField>): IssueReportPreviewRequest {
     const has = (field: OptionalField) => nextIncluded.includes(field);
     return {
@@ -57,6 +64,10 @@ export function IssueReportPanel() {
   }
 
   async function generate(nextIncluded = included) {
+    if ((nextIncluded.includes("request_audit_id") && badAudit) || (nextIncluded.includes("reason_code") && badReason)) {
+      setPreview(null);
+      return;
+    }
     setBusy(true);
     setError(null);
     setStatus(null);
@@ -73,6 +84,7 @@ export function IssueReportPanel() {
 
   function invalidate() {
     setPreview(null);
+    setError(null);
     setCopied(false);
     setStatus(null);
   }
@@ -96,12 +108,15 @@ export function IssueReportPanel() {
     setError(null);
     setStatus(null);
     try {
+      setBusy(true);
       await navigator.clipboard.writeText(preview.rendered_text);
       setCopied(true);
-      setStatus("脱敏诊断已复制。打开 GitHub 前请再检查一次剪贴板内容。");
+      setStatus("脱敏报告已复制。打开 GitHub 前请再检查一次剪贴板内容。");
     } catch {
       setCopied(false);
-      setError("浏览器未允许写入剪贴板。诊断仍保留在本地预览中，可手动选择复制。");
+      setError("浏览器未允许写入剪贴板。报告仍保留在本地预览中，可手动选择复制。");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -111,13 +126,14 @@ export function IssueReportPanel() {
         <span className="eyebrow">问题反馈</span>
         <h2>报告问题</h2>
         <p>
-          本地生成允许列表诊断，完整预览并删除可选字段后再复制。系统不会自动提交、评论或上传附件。
+          先预览将要复制的内容，可取消勾选不想公开的字段。系统不会自动提交、评论或上传附件。
         </p>
       </header>
 
       {error ? (
-        <StatusMessage tone="error" title="未生成或复制诊断">
+        <StatusMessage tone="error" title="未能生成或复制报告">
           {error}
+          <button type="button" disabled={busy} className="text-button" onClick={() => void (preview ? copyPreview() : generate())}>重试</button>
         </StatusMessage>
       ) : null}
       {status ? <StatusMessage tone="success">{status}</StatusMessage> : null}
@@ -126,7 +142,11 @@ export function IssueReportPanel() {
         <strong>公开 Issue 禁止敏感正文</strong>
         <p>
           不得包含答案、代码、证据正文、凭据、身份、邮箱、私有地址、本地路径、完整日志、数据库、AI
-          或市场正文、收入和账单。安全问题请走私密报告入口。
+          或市场正文、收入和账单。安全问题请勿发到公开页面。
+        </p>
+        <p>发现安全问题？请通过
+          <a href="https://github.com/joonas-001/cloud_study_everything/security/advisories/new" target="_blank" rel="noreferrer">私下报告安全问题</a>。
+          需你在 GitHub 亲自提交。如果私密入口未启用，请停止提交。
         </p>
       </div>
 
@@ -178,8 +198,8 @@ export function IssueReportPanel() {
             >
               <option value="page_load">页面加载</option>
               <option value="save_settings">保存设置</option>
-              <option value="diagnostic">诊断</option>
-              <option value="planning">规划</option>
+              <option value="diagnostic">基础测评</option>
+              <option value="planning">学习计划</option>
               <option value="learning">学习任务</option>
               <option value="evidence">证据</option>
               <option value="runner">Runner</option>
@@ -210,6 +230,7 @@ export function IssueReportPanel() {
           <label>
             请求编号（选填）
             <input
+              aria-invalid={invalidAudit} aria-describedby={invalidAudit ? "audit-error" : undefined}
               value={auditId}
               maxLength={36}
               disabled={busy || !included.includes("request_audit_id")}
@@ -219,23 +240,26 @@ export function IssueReportPanel() {
                 invalidate();
               }}
             />
+            {invalidAudit && <small id="audit-error" className="field-error" role="alert">错误 · 请粘贴完整的请求编号，或清空此项。</small>}
           </label>
           <label>
-            原因码（选填）
+            错误编号（选填）
             <input
+              aria-invalid={invalidReason} aria-describedby={invalidReason ? "reason-error" : undefined}
               value={reasonCode}
               maxLength={64}
               pattern="[a-z][a-z0-9_]{0,63}"
               disabled={busy || !included.includes("reason_code")}
-              placeholder="runner_unavailable"
+              placeholder="粘贴已复制的错误编号"
               onChange={(event) => {
                 setReasonCode(event.target.value.trim());
                 invalidate();
               }}
             />
+            {invalidReason && <small id="reason-error" className="field-error" role="alert">错误 · 请粘贴提示中的错误编号，或清空此项。</small>}
           </label>
           <label>
-            受管事件（选填）
+            相关操作（选填）
             <select
               value={eventName}
               disabled={busy || !included.includes("event_names")}
@@ -245,13 +269,13 @@ export function IssueReportPanel() {
               }}
             >
               <option value="">不加入事件</option>
-              <option value="api_request_failed">api_request_failed</option>
-              <option value="contract_validation_failed">contract_validation_failed</option>
-              <option value="database_revision_mismatch">database_revision_mismatch</option>
-              <option value="learning_action_failed">learning_action_failed</option>
-              <option value="runner_protocol_invalid">runner_protocol_invalid</option>
-              <option value="runner_unavailable">runner_unavailable</option>
-              <option value="source_review_pending">source_review_pending</option>
+              <option value="api_request_failed">接口请求失败</option>
+              <option value="contract_validation_failed">返回内容不符合要求</option>
+              <option value="database_revision_mismatch">数据库版本不匹配</option>
+              <option value="learning_action_failed">学习操作未完成</option>
+              <option value="runner_protocol_invalid">代码运行结果未通过检查</option>
+              <option value="runner_unavailable">运行环境不可用</option>
+              <option value="source_review_pending">资料待核对</option>
             </select>
           </label>
         </div>
@@ -274,12 +298,12 @@ export function IssueReportPanel() {
         </fieldset>
 
         <button
-          className="primary-button"
+          className={preview ? "text-button" : "primary-button"}
           type="button"
-          disabled={busy}
+          disabled={busy || invalidAudit || invalidReason}
           onClick={() => void generate()}
         >
-          {busy ? "正在生成…" : "生成本地脱敏预览"}
+          {busy && !preview ? "正在生成…" : "预览脱敏报告"}
         </button>
       </div>
 
@@ -288,19 +312,20 @@ export function IssueReportPanel() {
           <div className="section-heading-row">
             <div>
               <span className="eyebrow">仅预览</span>
-              <h3>将复制的完整诊断</h3>
+              <h3>将复制的报告全文</h3>
             </div>
             <span className="status-chip status-chip--neutral">
               {preview.fields.length} 个允许列表字段
             </span>
           </div>
           <textarea
-            aria-label="脱敏诊断完整预览"
+            aria-label="脱敏报告完整预览"
             readOnly
             rows={Math.min(18, preview.rendered_text.split("\n").length + 1)}
             value={preview.rendered_text}
           />
           <p className="field-hint">{preview.privacy_notice}</p>
+          <p>打开 GitHub 只会进入公开反馈表单。请再次检查、粘贴内容并亲自提交。</p>
           <div className="answer-actions">
             <button
               className="primary-button"
@@ -308,7 +333,7 @@ export function IssueReportPanel() {
               disabled={busy}
               onClick={() => void copyPreview()}
             >
-              复制脱敏诊断
+              复制脱敏报告
             </button>
             {copied ? (
               <a
@@ -325,7 +350,7 @@ export function IssueReportPanel() {
               </button>
             )}
           </div>
-          {!copied ? <small>先复制并检查诊断，GitHub 入口才会启用。</small> : null}
+          {!copied ? <small>先复制并检查报告，GitHub 入口才会启用。</small> : null}
         </div>
       ) : null}
     </section>

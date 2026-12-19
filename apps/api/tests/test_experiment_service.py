@@ -626,6 +626,14 @@ def test_expired_active_experiment_is_persistently_paused_before_external_action
     experiment = experiments.transition(experiment["id"], action="start", confirm=True)
     experiments._now = lambda: NOW + timedelta(days=8)
 
+    current = experiments.get_experiment(experiment["id"])
+    assert current["status"] == "active"
+    assert current["gate_level"] == "blocked"
+    assert "market_research_expired" in current["gate_reason_codes"]
+    assert current["events"] == experiment["events"]
+    assert current["evidence_sha256"] == experiment["evidence_sha256"]
+    assert experiments.list_experiments(goal["id"])[0]["gate_level"] == "blocked"
+
     with pytest.raises(ExperimentError) as caught:
         experiments.record_external_action(
             experiment["id"],

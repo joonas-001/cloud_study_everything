@@ -2,16 +2,15 @@ import { expect, test, type Page } from "@playwright/test";
 
 const SURFACES = [
   { path: "/", label: "首页" },
-  { path: "/diagnostic", label: "诊断" },
+  { path: "/diagnostic", label: "基础测评" },
   { path: "/learning", label: "我的学习" },
   { path: "/evidence", label: "学习记录" },
   { path: "/goals", label: "学习目标" },
   { path: "/inbox", label: "通知" },
   { path: "/settings", label: "设置" },
-  { path: "/readiness", label: "准备度" },
-  { path: "/experiments", label: "就业实验" },
+  { path: "/readiness", label: "目标与差距" },
+  { path: "/experiments", label: "求职实践" },
   { path: "/market-research", label: "市场研究" },
-  { path: "/more", label: "更多" },
 ] as const;
 
 const VISUAL_SURFACES = new Set(["/", "/evidence", "/settings"]);
@@ -111,7 +110,7 @@ test("keeps visible controls named and the keyboard entry path deterministic", a
   testInfo,
 ) => {
   test.setTimeout(60_000);
-  await page.goto("/settings");
+  await page.goto("/settings#email");
 
   const skipLink = page.getByRole("link", { name: "跳到主要内容" });
   if (testInfo.project.name === "webkit") {
@@ -137,6 +136,9 @@ test("keeps visible controls named and the keyboard entry path deterministic", a
   await page.getByRole("checkbox", { name: /开启邮件提醒/ }).check();
   const recipient = page.getByLabel("收件邮箱");
   await recipient.fill("not-an-email");
+  await recipient.blur();
+  await expect(recipient).toHaveAttribute("aria-invalid", "true");
+  await expect(recipient).toHaveAccessibleDescription(/完整的邮箱地址/);
   expect(await recipient.evaluate((element) => (element as HTMLInputElement).validity.valid)).toBe(
     false,
   );
@@ -177,7 +179,7 @@ test("exposes honest loading, empty and error states", async ({ page }, testInfo
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
   );
   await page.goto("/evidence");
-  await expect(page.getByRole("heading", { name: "暂无学习记录" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "暂无记录" })).toBeVisible();
   await page.unroute(`${api}/learning-run-latest?**`);
   await page.unroute(`${api}/experiments`);
 
@@ -200,7 +202,7 @@ test("exposes honest loading, empty and error states", async ({ page }, testInfo
   for (const [path, title] of [
     ["/", "今日任务加载失败"],
     ["/evidence", "学习记录加载失败"],
-    ["/settings", "设置加载失败"],
+    ["/settings#email", "设置加载失败"],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole("alert").filter({ hasText: title })).toBeVisible();
@@ -210,10 +212,10 @@ test("exposes honest loading, empty and error states", async ({ page }, testInfo
 test("preserves focus and status boundaries in forced-colors mode", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium", "强制色彩自动化在基准浏览器执行一次");
   await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
-  await page.goto("/settings");
+  await page.goto("/settings#email");
 
   expect(await page.evaluate(() => matchMedia("(forced-colors: active)").matches)).toBe(true);
-  const saveButton = page.getByRole("button", { name: "保存邮件设置" });
+  const saveButton = page.getByRole("button", { name: "保存设置" });
   await expect(saveButton).toBeEnabled();
   await saveButton.focus();
   await expect(saveButton).toBeFocused();
@@ -221,12 +223,8 @@ test("preserves focus and status boundaries in forced-colors mode", async ({ pag
   await expect(saveButton).toHaveCSS("outline-width", "3px");
   await expect(saveButton).toHaveCSS("border-top-width", "2px");
 
-  const currentNavigation = page.locator(".page-shortcuts").getByRole("link", {
-    name: "设置",
-  });
-  await expect(currentNavigation).toHaveAttribute("aria-current", "page");
-  await expect(currentNavigation).toHaveCSS("outline-style", "solid");
-  await expect(currentNavigation).toHaveCSS("outline-width", "2px");
+  await expect(page.locator(".study-shortcuts")).toHaveCount(0);
+  await expect(page.locator("nav [aria-current=page]")).toHaveCount(0);
 });
 
 test("survives repeated cross-area use without losing navigation context", async ({ page }) => {
@@ -256,4 +254,189 @@ test("survives repeated cross-area use without losing navigation context", async
   }
 
   expect(pageErrors, "重复跨区使用不应产生未处理异常").toEqual([]);
+});
+
+test("通知分类胶囊跟随指针，移开后回到已选分类", async ({ page }) => {
+  await page.goto("/inbox");
+  const group = page.getByRole("group", { name: "筛选通知" });
+  const all = group.getByRole("button", { name: "全部" });
+  const pending = group.getByRole("button", { name: "待处理" });
+  const other = group.getByRole("button", { name: "其他通知" });
+  const aligned = async (button: typeof all) => {
+    const target = await button.boundingBox();
+    const pill = await group.locator(".pill-marker").boundingBox();
+    return !!target && !!pill && Math.abs(target.x - pill.x) < 1 &&
+      Math.abs(target.y - pill.y) < 1 && Math.abs(target.width - pill.width) < 1;
+  };
+  await expect.poll(() => aligned(all)).toBe(true);
+  await other.hover();
+  await expect.poll(() => aligned(other)).toBe(true);
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await page.mouse.move(0, 0);
+  await pending.hover();
+  await expect.poll(() => aligned(pending)).toBe(true);
+  await pending.click();
+  await other.hover();
+  await page.mouse.move(0, 0);
+  await expect.poll(() => aligned(pending)).toBe(true);
+  await expect(pending).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("link", { name: "邮件设置", exact: true }).first()).toHaveAttribute("href", "/settings#email");
+});
+
+test("通知图标有键盘说明，关闭复习安排后返回入口", async ({ page }) => {
+  await page.goto("/settings");
+  const bell = page.locator(".home-notifications a:visible");
+  await expect(bell).toHaveAccessibleName(/^通知/);
+  await page.keyboard.press("Tab");
+  await bell.focus();
+  await expect.poll(() => bell.evaluate(el => getComputedStyle(el, "::after").visibility)).toBe("visible");
+  const icons = page.locator("a:visible svg,button:visible svg");
+  await expect(icons.first()).toBeVisible();
+  for (const icon of await icons.all()) {
+    await expect(icon).toHaveCSS("stroke-width", "1.7px");
+    expect(await icon.evaluate(el => {
+      const box = el.closest("a,button")!.getBoundingClientRect();
+      const canvas = el.getBoundingClientRect();
+      return box.width >= 44 && box.height >= 44 && canvas.width === 24 && canvas.height === 24;
+    })).toBe(true);
+  }
+  const trigger = page.locator(".review-trigger:visible");
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "复习安排" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
+test("取消测试邮件不发送，确认后只发送一次", async ({ page }) => {
+  let sends = 0;
+  await page.route("**/settings/notifications", route => route.fulfill({ json: {
+    email_enabled: true, email_action_required: true, email_warning: true, email_delay_minutes: 10,
+    smtp_security: "ssl", smtp_port: 465, smtp_host: "localhost", sender_email: "from@example.com",
+    smtp_username: "example", recipient_email: "test@example.com", credential_reference: "fixture",
+  } }));
+  await page.route("**/settings/notifications/test-email", route => {
+    sends++;
+    return route.fulfill({ json: { email_status: "queued" } });
+  });
+  await page.goto("/settings#email");
+  const trigger = page.getByRole("button", { name: "发测试邮件", exact: true });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "发送测试邮件？" });
+  await expect(dialog).toContainText("test@example.com");
+  await dialog.getByRole("heading").click();
+  await expect(dialog).toBeVisible();
+  await page.mouse.click(4, 4);
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  expect(sends).toBe(0);
+  await trigger.click();
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(trigger).toBeFocused();
+  expect(sends).toBe(0);
+  await trigger.click();
+  await dialog.getByRole("button", { name: "确认发送测试邮件" }).click();
+  await expect(page.getByText(/测试邮件等待发送/)).toBeVisible();
+  expect(sends).toBe(1);
+});
+
+test("学习记录分区切换时只显示选中的内容", async ({ page }) => {
+  await page.route("**/api/learning-run-latest**", route => route.fulfill({ json: {
+    skill_id: new URL(route.request().url()).searchParams.get("skill_id"),
+    skill_version: new URL(route.request().url()).searchParams.get("skill_version"),
+    id: "history-example", status: "ended", activities: [], reviews: [], dimensions: [],
+  } }));
+  await page.route("**/api/learning-runs/history-example/**", route => route.abort());
+  await page.goto("/evidence");
+  const bar = page.locator(".evidence-center > .section-group > .pill-bar");
+  await expect(bar.getByRole("button")).toHaveText(["练习记录", "按能力查看", "他人评价", "求职记录", "导出"]);
+  await expect(page.getByRole("heading", { name: "到期复习与订正" })).toHaveCount(0);
+  const practice = bar.getByRole("button", { name: "练习记录" });
+  await expect(practice).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("筛选练习结果")).toBeVisible();
+  const reviews = bar.getByRole("button", { name: "他人评价" });
+  const jobs = bar.getByRole("button", { name: "求职记录" });
+  await reviews.click();
+  await expect(reviews).toHaveAttribute("aria-pressed", "true");
+  await jobs.click();
+  await expect(reviews).toHaveAttribute("aria-pressed", "false");
+  await expect(jobs).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".evidence-center > .section-group > .history-fold:visible")).toHaveCount(1);
+  await jobs.click();
+  await expect(jobs).toHaveAttribute("aria-pressed", "true");
+  await practice.click();
+  await expect(page.getByLabel("筛选练习结果")).toBeVisible();
+});
+
+test("设置分区支持直达、返回和保留未保存的邮箱", async ({ page }) => {
+  await page.goto("/settings#email");
+  const nav = page.getByRole("navigation", { name: "设置分区" });
+  const email = nav.getByRole("button", { name: "邮件提醒" });
+  await expect(email).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("checkbox", { name: /开启邮件提醒/ }).check();
+  const recipient = page.getByLabel("收件邮箱");
+  await recipient.fill("draft@example.com");
+  await nav.getByRole("button", { name: "运行环境" }).click();
+  await expect(page).toHaveURL(/#runtime$/);
+  await expect(recipient).toBeHidden();
+  await page.goBack();
+  await expect(email).toHaveAttribute("aria-pressed", "true");
+  await expect(recipient).toHaveValue("draft@example.com");
+});
+
+test("慢速计划和能力查询不阻塞继续学习与待办", async ({ page }) => {
+  const reads: string[] = [];
+  let release!: () => void;
+  const delayed = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/**", async route => {
+    const url = new URL(route.request().url());
+    const path = url.pathname;
+    reads.push(path);
+    if (path.endsWith("/learning-runs/active") || path.endsWith("/learning-run-latest")) {
+      await route.fulfill({ json: {
+        id: "paused-example", skill_id: url.searchParams.get("skill_id"),
+        skill_version: url.searchParams.get("skill_version"), status: "paused",
+        activities: [], reviews: [], dimensions: [], code_execution: "disabled",
+        next_actions: [], evidence_limitations: [], updated_at: "2026-12-01T00:00:00Z",
+      } });
+    } else if (/learning-plan-options|diagnostic-sessions|planning-proposals|paused-example/.test(path)) {
+      await delayed;
+      await route.abort();
+    } else await route.fallback();
+  });
+  try {
+    await page.goto("/learning");
+    await expect(page.getByRole("button", { name: "继续学习", exact: true })).toBeVisible();
+    expect(reads.filter(path => path.endsWith("/learning-runs/active"))).toHaveLength(1);
+    expect(reads.filter(path => path.endsWith("/learning-run-latest"))).toHaveLength(0);
+    const task = page.getByRole("button", { name: "学习任务", exact: true });
+    await expect(task).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "学习进度与自评" }).click();
+    await expect(page.getByRole("button", { name: "继续学习", exact: true })).toBeHidden();
+    await task.click();
+    await page.getByRole("link", { name: "查看学习记录", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "练习记录" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "到期复习与订正" })).toHaveCount(0);
+    await expect(page.getByText("正在读取练习结果…")).toBeVisible();
+    expect(reads.filter(path => path.endsWith("/learning-run-latest"))).toHaveLength(1);
+  } finally {
+    release();
+  }
+});
+
+test("设置详情加载期间先显示运行状态", async ({ page }) => {
+  let release!: () => void;
+  const delayed = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/deployment/status", async route => {
+    await delayed;
+    await route.fulfill({ json: { mode: "local" } });
+  });
+  await page.route("**/runner/availability", route => route.fulfill({ json: { available: false } }));
+  try {
+    await page.goto("/settings#runtime");
+    await expect(page.getByRole("heading", { name: "暂时不能运行代码" })).toBeVisible();
+  } finally {
+    release();
+  }
 });

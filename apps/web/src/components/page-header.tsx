@@ -20,12 +20,19 @@ export function PageHeader({
   context?: readonly ContextItem[];
   actions?: ReactNode;
 }>) {
+  if (!parent && !description && !actions && !context.length) {
+    return <h1 className="visually-hidden">{title}</h1>;
+  }
   return (
     <header className="page-header">
       <div className="page-header__copy">
-        {parent && <Link className="page-parent" href={parent.href}>← {parent.label}</Link>}
-        <h1>{title}</h1>
-        {description && <p>{description}</p>}
+        {parent && (
+          <Link className="page-parent" href={parent.href}>
+            <span aria-hidden="true">←</span> {parent.label}
+          </Link>
+        )}
+        <h1 className="visually-hidden">{title}</h1>
+        {description && <p className="page-header__description">{description}</p>}
         {actions ? <div className="page-header__actions">{actions}</div> : null}
       </div>
       {context.length ? (

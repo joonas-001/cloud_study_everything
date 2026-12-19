@@ -1,3 +1,4 @@
+import { errorNumber, failureLabel, nextCheck } from "./display-copy";
 import type {
   AiProviderProfileResponse,
   AiProviderResponse,
@@ -119,12 +120,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-export function getPrivacySettings(): Promise<PrivacySettingsResponse> {
-  return request("/settings/privacy");
+export function getPrivacySettings(signal?: AbortSignal): Promise<PrivacySettingsResponse> {
+  return request("/settings/privacy", { signal });
 }
 
-export function getDeploymentStatus(): Promise<DeploymentStatusResponse> {
-  return request("/deployment/status");
+export function getDeploymentStatus(signal?: AbortSignal): Promise<DeploymentStatusResponse> {
+  return request("/deployment/status", { signal });
 }
 
 export function updatePrivacySettings(
@@ -277,12 +278,13 @@ export function updatePlanningStatus(
 export function getLearningPlanOptions(
   skillId: string,
   skillVersion: string,
+  signal?: AbortSignal,
 ): Promise<Array<PlanningOptionResponse>> {
   const query = new URLSearchParams({
     skill_id: skillId,
     skill_version: skillVersion,
   });
-  return request(`/learning-plan-options?${query.toString()}`);
+  return request(`/learning-plan-options?${query.toString()}`, { signal });
 }
 
 export function createLearningRun(
@@ -334,8 +336,8 @@ export function getLatestLearningRun(
   });
 }
 
-export function getLearningRun(runId: string): Promise<LearningRunResponse> {
-  return request(`/learning-runs/${runId}`);
+export function getLearningRun(runId: string, signal?: AbortSignal): Promise<LearningRunResponse> {
+  return request(`/learning-runs/${encodeURIComponent(runId)}`, { signal });
 }
 
 export function generateTodayLearning(
@@ -350,14 +352,16 @@ export function generateTodayLearning(
 
 export function getLearningStageCheckpoints(
   runId: string,
+  signal?: AbortSignal,
 ): Promise<Array<StageCheckpointResponse>> {
-  return request(`/learning-runs/${runId}/stage-checkpoints`);
+  return request(`/learning-runs/${runId}/stage-checkpoints`, { signal });
 }
 
 export function getLearningBranchGates(
   runId: string,
+  signal?: AbortSignal,
 ): Promise<BranchGateEvaluationResponse> {
-  return request(`/learning-runs/${runId}/branch-gates`);
+  return request(`/learning-runs/${runId}/branch-gates`, { signal });
 }
 
 export function createLearningIndependentReview(
@@ -418,8 +422,8 @@ export function selfReviewActivityAttempt(
   });
 }
 
-export function getRunnerAvailability(): Promise<RunnerAvailabilityResponse> {
-  return request("/runner/availability");
+export function getRunnerAvailability(signal?: AbortSignal): Promise<RunnerAvailabilityResponse> {
+  return request("/runner/availability", { signal });
 }
 
 export function executeRunnerAttempt(
@@ -432,14 +436,16 @@ export function executeRunnerAttempt(
 
 export function getLearningEvidence(
   runId: string,
+  signal?: AbortSignal,
 ): Promise<LearningEvidenceResponse> {
-  return request(`/learning-runs/${runId}/evidence`);
+  return request(`/learning-runs/${runId}/evidence`, { signal });
 }
 
 export function getCapabilityProfile(
   runId: string,
+  signal?: AbortSignal,
 ): Promise<CapabilityProfileResponse> {
-  return request(`/learning-runs/${encodeURIComponent(runId)}/capability-profile`);
+  return request(`/learning-runs/${encodeURIComponent(runId)}/capability-profile`, { signal });
 }
 
 export async function exportCapabilityProfile(
@@ -464,8 +470,9 @@ export async function exportCapabilityProfile(
 
 export function startLearningReview(
   reviewId: string,
+  signal?: AbortSignal,
 ): Promise<StartReviewResponse> {
-  return request(`/review-tasks/${reviewId}/start`, { method: "POST" });
+  return request(`/review-tasks/${encodeURIComponent(reviewId)}/start`, { method: "POST", signal });
 }
 
 export function endLearningRun(runId: string): Promise<LearningRunResponse> {
@@ -540,11 +547,12 @@ export function getReadinessHistory(
 
 export function listExperiments(
   goalSelectionId?: string,
+  signal?: AbortSignal,
 ): Promise<Array<ExperimentResponse>> {
   const query = new URLSearchParams();
   if (goalSelectionId) query.set("goal_selection_id", goalSelectionId);
   const suffix = query.size ? `?${query.toString()}` : "";
-  return request(`/experiments${suffix}`);
+  return request(`/experiments${suffix}`, { signal });
 }
 
 export function createExperiment(
@@ -749,8 +757,8 @@ export function processEmailOutbox(): Promise<EmailOutboxProcessResponse> {
   return request("/notifications/email-outbox/process", { method: "POST" });
 }
 
-export function getNotificationPreferences(): Promise<NotificationPreferenceResponse> {
-  return request("/settings/notifications");
+export function getNotificationPreferences(signal?: AbortSignal): Promise<NotificationPreferenceResponse> {
+  return request("/settings/notifications", { signal });
 }
 
 export function updateNotificationPreferences(
@@ -766,14 +774,14 @@ export function sendTestEmail(): Promise<NotificationResponse> {
   return request("/settings/notifications/test-email", { method: "POST" });
 }
 
-export function getAiProviders(): Promise<Array<AiProviderResponse>> {
-  return request("/ai/providers");
+export function getAiProviders(signal?: AbortSignal): Promise<Array<AiProviderResponse>> {
+  return request("/ai/providers", { signal });
 }
 
-export function getAiProviderProfiles(): Promise<
+export function getAiProviderProfiles(signal?: AbortSignal): Promise<
   Array<AiProviderProfileResponse>
 > {
-  return request("/ai/provider-profiles");
+  return request("/ai/provider-profiles", { signal });
 }
 
 export function createAiProviderProfile(
@@ -903,10 +911,19 @@ export function messageForError(error: unknown): string {
       credential_store_unavailable: "无法访问保存密码的位置，请检查凭据管理器后重试。",
       notification_not_found: "找不到这条通知，请刷新通知列表。",
     };
-    return messages[error.code] ?? error.message;
+    const known = Object.hasOwn(messages, error.code) ? messages[error.code] : failureLabel(error.code);
+    const reason = known ?? ({
+      401: "登录状态已失效。请重新登录。",
+      403: "当前操作未获授权。请先核对权限和设置。",
+      404: "找不到这条记录。请返回列表核对。",
+      409: "记录状态可能已变化。" + nextCheck,
+      422: "提交内容未通过检查。请核对必填项和格式。",
+      429: "请求过于频繁。请先查看可再次操作的时间。",
+    }[error.status] ?? "暂时无法确认操作结果。" + nextCheck);
+    return reason + " 错误编号 " + errorNumber(error.code, error.status);
   }
   if (error instanceof TypeError) {
-    return "连接失败，请检查网络和服务是否正常后重试。";
+    return "连接中断，暂时无法确认操作结果。" + nextCheck + " 错误编号 cs_net";
   }
-  return "发生未知错误，请稍后重试。";
+  return "暂时无法确认操作结果。" + nextCheck + " 错误编号 cs_local";
 }

@@ -334,7 +334,7 @@ class NotificationService:
                     self._mail_sender.send(
                         preference,
                         secret,
-                        notification.title,
+                        self._display_title(notification),
                         self._email_body(notification),
                     )
                 except (
@@ -394,8 +394,8 @@ class NotificationService:
             "id": notification.id,
             "category": notification.category,
             "severity": notification.severity,
-            "title": notification.title,
-            "message": notification.message,
+            "title": self._display_title(notification),
+            "message": self._display_message(notification),
             "related_type": notification.related_type,
             "related_id": notification.related_id,
             "created_at": notification.created_at,
@@ -419,10 +419,39 @@ class NotificationService:
             return preference.email_warning
         return False
 
+    @staticmethod
+    def _display_title(notification: Notification) -> str:
+        # Match only generated templates. Never rewrite a learner's text or saved history.
+        titles = {
+            ("planning", "规划预览已生成"): "学习计划草稿已生成",
+            ("planning", "学习计划已生成"): "学习计划草稿已生成",
+            ("evidence_update", "学习证据已更新"): "学习记录已更新",
+            ("source_check", "部分远程来源无法检查"): "部分资料暂时无法检查",
+            ("source_check", "部分来源无法自动判断是否变化"): "部分资料需要人工核对",
+            ("source_check", "远程来源检查已恢复"): "资料检查已恢复",
+            ("source_update", "发现需要审查的来源变化"): "请核对资料变化",
+            ("source_update", "来源变化已接受，等待版本化处理"): "已确认资料变化，学习计划未更改",
+        }
+        return titles.get((notification.category, notification.title), notification.title)
+
+    @staticmethod
+    def _display_message(notification: Notification) -> str:
+        text = notification.message
+        if notification.category == "planning" and text in {
+            "本地确定性规划预览已生成，请检查安排原因、完成标准和来源。",
+            "请确认学习安排、完成要求和参考资料。",
+        }:
+            return "请核对学习安排、完成要求和参考资料，确认后再保存学习计划。"
+        if notification.category == "source_update" and text.startswith("4A 只保留确定性"):
+            return "已记录资料变化，内容仍需核对。不会自动修改课程、学习计划或学习记录。"
+        if notification.category == "source_check" and text.startswith("本次失败不会阻止学习"):
+            return "本次失败不会阻止学习。请在“我的学习”中查看未能检查的资料和上次成功时间。"
+        return text
+
     def _email_body(self, notification: Notification) -> str:
         if notification.category == "email_test":
             return notification.message
-        return f"{notification.message}\n\n打开云奕学，进入「通知」查看详情。"
+        return f"{self._display_message(notification)}\n\n打开云奕学，进入「通知」查看详情。"
 
     def _valid_email(self, value: str | None) -> bool:
         if value is None or len(value) > 320 or value.count("@") != 1:

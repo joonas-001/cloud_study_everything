@@ -1126,6 +1126,11 @@ class ExperimentService:
         *,
         reveal_income: bool = False,
     ) -> dict[str, Any]:
+        # Read eligibility without changing the saved evidence snapshot or audit history.
+        gate = experiment.gate_level
+        reasons = json.loads(experiment.gate_reasons_json)
+        if experiment.status not in TERMINAL_STATUSES:
+            _, gate, reasons = self._gate(database, experiment, self._now())
         policy = database.get(ExperimentPolicySnapshot, experiment.policy_snapshot_id)
         reviews = database.scalars(
             select(ExperimentIndependentReview)
@@ -1172,8 +1177,8 @@ class ExperimentService:
             "path": experiment.path,
             "plan": json.loads(experiment.plan_json),
             "status": experiment.status,
-            "gate_level": experiment.gate_level,
-            "gate_reason_codes": json.loads(experiment.gate_reasons_json),
+            "gate_level": gate,
+            "gate_reason_codes": reasons,
             "evidence_snapshot": json.loads(experiment.evidence_snapshot_json),
             "evidence_sha256": experiment.evidence_sha256,
             "external_action_mode": "manual_record_only",

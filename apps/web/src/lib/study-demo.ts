@@ -2,6 +2,14 @@ import type { LearningActivityResponse, TodayLearningResponse } from "@/generate
 
 const selectionKey = "study-day-selection";
 
+export function rememberTask(runId: string, activityId: string) {
+  try {
+    localStorage.setItem(`study-last-task:${runId}`, activityId);
+  } catch {
+    // Last-task selection is optional when browser storage is unavailable.
+  }
+}
+
 export function rememberToday(day: TodayLearningResponse) {
   try {
     sessionStorage.setItem(selectionKey, JSON.stringify({
@@ -16,6 +24,13 @@ export function rememberToday(day: TodayLearningResponse) {
 
 export function currentTask(run: string | undefined, available: LearningActivityResponse[]) {
   if (!run) return null;
+  try {
+    const lastId = localStorage.getItem(`study-last-task:${run}`);
+    const lastTask = available.find((item) => item.id === lastId);
+    if (lastTask) return lastTask;
+  } catch {
+    // Continue with the server's available task list.
+  }
   try {
     const saved = JSON.parse(sessionStorage.getItem(selectionKey) ?? "null");
     if (saved?.run === run && saved.date === new Date().toDateString() && Array.isArray(saved.ids)) {

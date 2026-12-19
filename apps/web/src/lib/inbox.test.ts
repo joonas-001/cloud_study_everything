@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { NotificationResponse } from "@/generated/api-schema";
 
 import {
+  visibleNotifications,
   classifyNotification,
   testEmailFeedback,
   notificationHref,
@@ -71,4 +72,18 @@ describe("inbox classification", () => {
     expect(notificationHref(unread)).toBe("/learning");
     expect(notificationHref(notification({ category: "security", related_type: null }))).toBeNull();
   });
+});
+
+it("按实际时间倒序排列，未读和分类可以同时筛选，角标仍统计全部", () => {
+  const items = [
+    notification({ id: "a", created_at: "2026-08-12T15:00:00+08:00" }),
+    notification({ id: "b", category: "email_test" }),
+    notification({ id: "c", created_at: "2026-08-13T08:00:00Z", read_at: "2026-08-13T09:00:00Z" }),
+    notification({ id: "d", category: "unknown", created_at: "" }),
+  ];
+  expect(visibleNotifications(items, false, "all").map(item => item.id)).toEqual(["c", "b", "a", "d"]);
+  expect(visibleNotifications(items, true, "change").map(item => item.id)).toEqual(["a"]);
+  expect(visibleNotifications(items, true, "unclassified")).toEqual([items[3]]);
+  expect(unreadNotificationCount(items)).toBe(3);
+  expect(items[0].id).toBe("a");
 });

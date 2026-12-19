@@ -1,14 +1,14 @@
 "use client";
 
-import { InboxRefreshContext, type InboxRefresh } from "./inbox-refresh";
-import { StudyShortcuts } from "./study-shortcuts";
+import { InboxCountContext, InboxRefreshContext, type InboxRefresh } from "./inbox-refresh";
 import { StudyFlow } from "./study-flow";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
-import type { LearningRunResponse } from "@/generated/api-schema";
+import { PageReads } from "./page-read";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode, RefObject } from "react";
+import { ReviewActionContext, ReviewContext, useReviewProgress } from "./review-progress";
 
 import {
   getActiveMobileSection,
@@ -17,81 +17,51 @@ import {
   PRIMARY_NAVIGATION,
 } from "@/lib/navigation";
 import {
-  getActiveLearningRun,
-  getLatestLearningRun,
   getNotifications,
 } from "@/lib/api";
-import { INBOX_UPDATED_EVENT, unreadNotificationCount } from "@/lib/inbox";
+import { unreadNotificationCount } from "@/lib/inbox";
 
 const paths = {
   today: "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M7 15h3",
   learning: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
   evidence: "M9 3H5v18h14V3h-4M9 2h6v4H9zM8 13l3 3 5-6",
   goals: "M21 12a9 9 0 1 1-9-9m5 9a5 5 0 1 1-5-5m0 5 9-9m-4 0v4h4",
-  inbox: "M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",
-  settings: "M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m6 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
-  more: "M5 12h.5m6.25 0h.5m6.25 0h.5",
 };
 
 function NavigationIcon({ name }: { name: keyof typeof paths }) {
   return (
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth={name === "more" ? 3 : 1.7} strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
       <path d={paths[name]} />
     </svg>
   );
 }
 
-function NavigationActions({ count, status, refresh }: {
+function ReviewTrigger({ reviewTrigger, openReviews }: {
+  reviewTrigger: RefObject<HTMLButtonElement | null>;
+  openReviews: () => void;
+}) {
+  return (
+    <li>
+      <button type="button" className="desktop-nav-link review-trigger" ref={reviewTrigger}
+        aria-haspopup="dialog" aria-controls="review-progress" onClick={openReviews}>
+        复习
+      </button>
+    </li>
+  );
+}
+
+function NotificationAction({ count, status, refresh, isInbox }: {
   refresh: InboxRefresh | null;
   count: number | null;
   status: "loading" | "ready" | "error";
+  isInbox: boolean;
 }) {
-  const pathname = usePathname();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [reviews, setReviews] = useState<LearningRunResponse["reviews"] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const request = useRef<AbortController | null>(null);
-  useEffect(() => () => request.current?.abort(), []);
-
-  async function openReviews() {
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
-    setReviews(null);
-    setFailed(false);
-    dialog.current?.showModal();
-    try {
-      const run = await getActiveLearningRun("algorithm", "0.2.2", controller.signal)
-        ?? await getLatestLearningRun("algorithm", "0.2.2", controller.signal);
-      if (!controller.signal.aborted) setReviews(run?.reviews ?? []);
-    } catch {
-      if (!controller.signal.aborted) setFailed(true);
-    }
-  }
-  const due = reviews?.filter(item => item.status === "available" || (item.status === "scheduled" && item.overdue)).length;
-  const next = reviews?.filter(item => item.status === "scheduled" && !item.overdue)
-    .sort((a, b) => Date.parse(a.due_at) - Date.parse(b.due_at))[0];
   const unread = status === "loading" ? "读取中" : status === "error" ? "暂时无法读取" : count ? count + " 条未读" : "全部已读";
-  return <>
-    <li>
-      <button type="button" className="desktop-nav-link review-trigger" aria-haspopup="dialog" onClick={openReviews}>
-        复习进度
-      </button>
-      <dialog ref={dialog} className="home-popup" aria-label="复习进度" onClose={() => request.current?.abort()}>
-        <h2>复习进度</h2>
-        <p role="status">{failed ? "暂时无法读取复习记录。" : !reviews ? "正在加载…" : reviews.length
-          ? "已通过 " + reviews.filter(item => item.status === "passed").length + " 次 · 待复习 " + due + " 项"
-          : "暂无复习安排。完成学习任务后，再来查看吧。"}</p>
-        {next && <p>下次复习：{new Date(next.due_at).toLocaleString("zh-CN")}</p>}
-        <form method="dialog"><button className="text-button">关闭</button>
-          <Link className="primary-button" href="/learning" onClick={() => dialog.current?.close()}>{due ? "去复习" : "我的学习"}</Link>
-        </form>
-      </dialog>
-    </li>
+  return (
     <li className="home-notifications">
-      {pathname === "/inbox" ? (
-        <button className="inbox-refresh" type="button" aria-label="刷新通知" title="刷新通知"
+      {isInbox ? (
+        <button className="inbox-refresh" type="button" aria-label="刷新通知" data-tip="刷新通知"
           disabled={refresh?.disabled ?? true} data-spinning={refresh?.spinning} onClick={refresh?.refresh}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -100,7 +70,7 @@ function NavigationActions({ count, status, refresh }: {
         </button>
       ) : (
         <Link href="/inbox"
-          aria-label={"通知，" + unread} title="通知">
+          aria-label={"通知，" + unread} data-tip={"查看通知，" + unread}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M5 17H3l2-4v-3a7 7 0 0 1 14 0v3l2 4H5m5 3q2 3 4 0" />
@@ -109,7 +79,7 @@ function NavigationActions({ count, status, refresh }: {
         </Link>
       )}
     </li>
-  </>;
+  );
 }
 
 export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
@@ -117,46 +87,72 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
   const [refresh, setRefresh] = useState<InboxRefresh | null>(null);
   const [inboxCount, setInboxCount] = useState<number | null>(null);
   const [inboxStatus, setInboxStatus] = useState<"loading" | "ready" | "error">("loading");
+  const desktopReview = useRef<HTMLButtonElement>(null);
+  const mobileReview = useRef<HTMLButtonElement>(null);
   const activeSection = getActiveSection(pathname);
   const activeMobileSection = getActiveMobileSection(pathname);
-  const refreshInboxState = useCallback(async () => {
-    try {
-      const notifications = await getNotifications();
-      setInboxCount(unreadNotificationCount(notifications));
-      setInboxStatus("ready");
-    } catch {
-      setInboxCount(null);
-      setInboxStatus("error");
-    }
+
+  const { register, popup, openChoice, openReviews } = useReviewProgress(() => {
+    const visibleTrigger = [desktopReview.current, mobileReview.current]
+      .find((trigger) => trigger?.getClientRects().length);
+    visibleTrigger?.focus({ preventScroll: true });
+  });
+
+  const fromList = useRef(false);
+  const publishCount = useCallback((count: number) => {
+    fromList.current = true;
+    setInboxCount(count);
+    setInboxStatus("ready");
   }, []);
 
+  const animationDone = refresh?.animationDone;
   useEffect(() => {
+    if (!refresh?.spinning || !animationDone) return;
     let active = true;
-    getNotifications()
-      .then((notifications) => {
-        if (active) {
-          setInboxCount(unreadNotificationCount(notifications));
-          setInboxStatus("ready");
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setInboxCount(null);
-          setInboxStatus("error");
-        }
-      });
-    const handleUpdate = () => void refreshInboxState();
-    window.addEventListener(INBOX_UPDATED_EVENT, handleUpdate);
+    // Only the visible navigation renders an animation. Resizing can cancel it.
+    const animations = Array.from(document.querySelectorAll(".inbox-refresh svg"))
+      .flatMap(icon => icon.getAnimations().map(animation => animation.finished));
+    let timer: number;
+    const minimum = new Promise<void>(resolve => { timer = window.setTimeout(resolve, 1200); });
+    void Promise.allSettled([...animations, minimum]).then(() => {
+      if (active) animationDone();
+    });
     return () => {
       active = false;
-      window.removeEventListener(INBOX_UPDATED_EVENT, handleUpdate);
+      window.clearTimeout(timer);
     };
-  }, [pathname, refreshInboxState]);
+  }, [refresh?.spinning, animationDone]);
+
+  useEffect(() => {
+    if (pathname === "/inbox") return;
+    if (fromList.current) {
+      fromList.current = false;
+      return;
+    }
+    const controller = new AbortController();
+    void Promise.resolve().then(() => {
+      controller.signal.throwIfAborted();
+      return getNotifications(controller.signal);
+    }).then(items => {
+      if (controller.signal.aborted) return;
+      setInboxCount(unreadNotificationCount(items));
+      setInboxStatus("ready");
+    }).catch(() => {
+      if (!controller.signal.aborted) setInboxStatus("error");
+    });
+    return () => controller.abort();
+  }, [pathname]);
 
   return (
     <div className="app-shell" data-home={pathname === "/"}>
-      <StudyFlow />
-      <a className="skip-link" href="#main-content">
+      {pathname === "/" && <StudyFlow />}
+      <a className="skip-link" href="#main-content" onClick={event => {
+        const main = document.getElementById("main-content");
+        if (!main) return;
+        event.preventDefault();
+        main.focus({ preventScroll: true });
+        main.scrollIntoView({ block: "start" });
+      }}>
         跳到主要内容
       </a>
 
@@ -169,30 +165,46 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
         <nav id="desktop-links" className="desktop-navigation" aria-label="主导航">
           <ul>
             {PRIMARY_NAVIGATION.filter(item => item.id !== "inbox" && item.id !== "settings").map((item) => (
-              <li key={item.id}>
-                <Link
-                  className="desktop-nav-link"
-                  aria-current={activeSection === item.id ? "page" : undefined}
-                  href={item.href}
-                >
-                  <span>{item.label}</span>
-                </Link>
-              </li>
+              <Fragment key={item.id}>
+                {item.id === "evidence" && <ReviewTrigger reviewTrigger={desktopReview} openReviews={openReviews} />}
+                <li>
+                  <Link
+                    className="desktop-nav-link"
+                    aria-current={activeSection === item.id ? "page" : undefined}
+                    href={item.href}
+                  >
+                    <span>{item.label}</span>
+                  </Link>
+                </li>
+              </Fragment>
             ))}
-            <NavigationActions count={inboxCount} status={inboxStatus} refresh={refresh} />
+            <NotificationAction count={inboxCount} status={inboxStatus} refresh={refresh}
+              isInbox={pathname === "/inbox"} />
           </ul>
         </nav>
       </aside>
 
-      <ul className="mobile-home-actions"><NavigationActions count={inboxCount} status={inboxStatus} refresh={refresh} /></ul>
+      <ul className="mobile-home-actions">
+        <ReviewTrigger reviewTrigger={mobileReview} openReviews={openReviews} />
+        <NotificationAction count={inboxCount} status={inboxStatus} refresh={refresh}
+          isInbox={pathname === "/inbox"} />
+      </ul>
+      {popup}
       <div className="app-content">
-        <InboxRefreshContext.Provider value={setRefresh}>{children}</InboxRefreshContext.Provider>
-        {pathname !== "/" && <footer className="page-shortcuts"><StudyShortcuts /></footer>}
+        <InboxCountContext.Provider value={publishCount}>
+          <InboxRefreshContext.Provider value={setRefresh}>
+            <ReviewContext.Provider value={register}>
+              <ReviewActionContext.Provider value={openChoice}>
+                <PageReads key={pathname}>{children}</PageReads>
+              </ReviewActionContext.Provider>
+            </ReviewContext.Provider>
+          </InboxRefreshContext.Provider>
+        </InboxCountContext.Provider>
       </div>
 
       <nav className="mobile-navigation" aria-label="移动端主导航">
         <ul>
-          {MOBILE_NAVIGATION.filter(item => item.id !== "inbox").map((item) => (
+          {MOBILE_NAVIGATION.map((item) => (
             <li key={item.id}>
               <Link
                 aria-current={activeMobileSection === item.id ? "page" : undefined}

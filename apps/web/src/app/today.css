@@ -1,5 +1,4 @@
 .page.today-page {
-  width: min(84%, 1180px);
   margin-inline: auto;
   padding-top: 0;
 }
@@ -144,11 +143,9 @@
   overflow-wrap: anywhere;
 }
 .study-detail::backdrop { background: #09173c59; }
-.study-detail h2 { font-size: clamp(24px, 3vw, 38px); margin: 24px 0 10px; }
+.study-detail h2 { font-size: clamp(24px, 3vw, 38px); margin: 0 0 10px; }
 .study-detail h3 { margin: 24px 0 6px; font-size: 1rem; }
 .study-detail p { margin: 6px 0; color: #384569; }
-.detail-back { border: none; padding: 10px 0; color: #3752ac; background: transparent; cursor: pointer; }
-.detail-back:hover { text-decoration: underline; }
 .today-stage:has(+ .study-detail[open]) .study-face { opacity: 0; }
 html:has(.study-detail[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
@@ -169,14 +166,12 @@ html:has(.study-detail[open]) { overflow: hidden; }
   ::view-transition-image-pair(study-surface) { overflow: clip; border-radius: 22px; }
 }
 @media (max-width: 760px) {
-  .page.today-page { width: 88%; }
   .today-stage {
     grid-template-columns: 100%;
     align-content: center;
     gap: 22px;
     padding-block: 28px;
   }
-  .motto { text-align: center; }
   .motto h1 { font-size: min(11vw, 60px); }
   .motto p { margin: 12px 0 0; }
   .today-study { width: min(100%, 360px); }
@@ -204,7 +199,12 @@ html:has(.study-detail[open]) { overflow: hidden; }
   background: radial-gradient(ellipse at 88% 78%, #dcebff 0, transparent 50%),
     radial-gradient(ellipse at 8% 15%, #edf6ff, transparent 44%), #fbfdff;
 }
-.study-trail { z-index: 60; }
+.study-trail { z-index: 0; }
+[data-drawing-paused] :is(.study-flow g, .quote-letter) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .study-trail, .study-wake { display: none; }
+  .study-frame:hover .study-face { border-color: var(--color-action); }
+}
 .study-wake {
   z-index: 0;
   width: 30.4px;
@@ -241,7 +241,7 @@ html:has(.study-detail[open]) { overflow: hidden; }
   .study-flow g { animation: study-drift 13s ease-in-out infinite alternate; transform-origin: center; }
   .study-flow g + g { animation-duration: 19s; animation-direction: alternate-reverse; }
   .study-face {
-    transition: transform 780ms cubic-bezier(.18, 1.42, .34, 1), box-shadow 600ms;
+    transition: transform 180ms ease-out, box-shadow 180ms;
   }
   @media (hover: hover) and (pointer: fine) {
     .study-frame:hover .study-face {
