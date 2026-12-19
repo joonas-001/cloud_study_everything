@@ -696,7 +696,7 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--workspace-topbar
   font-size: 14px;
 }
 .history-fold { min-width: 0; }
-.practice-fold { display: grid; gap: 32px; }
+.practice-fold { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
 .practice-fold .history-section > header { justify-content: flex-end; }
 .answer-dialog {
   width: min(760px, calc(100% - 32px));
@@ -716,9 +716,9 @@ html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--workspace-topbar
 .answer-dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; }
 .answer-dialog a { color: #284fc2; }
 body:has(.answer-dialog[open]) { overflow: hidden; }
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .history-entry:has(.history-action) .history-row { grid-template-columns: minmax(0, 1fr); }
-  .history-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .history-row { grid-template-columns: minmax(0, 1fr) minmax(0, 4em); gap: 4px 12px; }
   .history-row > :not(strong) { grid-column: 1; }
   .history-row strong { grid-column: 2; grid-row: 1 / 4; }
   .history-section select { max-width: 55%; }

@@ -307,6 +307,7 @@ test("completes the guarded diagnostic preview and preserves corrections", async
   });
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "放弃学习计划草稿" }).click();
+  await expect(planningTitle).toHaveCount(0);
   await openGenerator();
   await expect(generateButton).toBeVisible();
   await generateButton.click();
