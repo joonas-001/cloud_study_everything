@@ -11,7 +11,7 @@ pnpm install --frozen-lockfile
 uv sync --project apps/api --locked
 ```
 
-分别在两个终端运行 `pnpm dev:api` 与 `pnpm dev:web`。Windows 上也可以通过 `pnpm local-services:start` 管理开发服务，用 `pnpm local-services:status` 查看状态、用 `pnpm local-services:stop` 停止。受管入口和端口冲突处理见 [Windows 启动规则](../../AGENTS.md#104-codex-windows-本地服务启动规则)。
+分别在两个终端运行 `pnpm dev:api` 与 `pnpm dev:web`。Windows 上也可以通过 `pnpm local-services:start` 管理开发服务，用 `pnpm local-services:status` 查看状态、用 `pnpm local-services:stop` 停止。受管入口和端口冲突处理见 [Windows 启动规则](../development/rules/operations.md#104-codex-windows-本地服务启动规则)。
 
 | 入口 | 地址 |
 | --- | --- |
@@ -22,7 +22,7 @@ uv sync --project apps/api --locked
 
 开发服务仅用于本机。外部 AI 默认关闭，真实邮件需显式启用。Windows 凭据管理器保存 AI API 密钥和 SMTP 密码，SQLite 保存凭据引用。
 
-在已获授权且环境已配置时，可用 `pnpm check:runner-live` 检查本地 Runner。环境准备、镜像管理与验证范围见 [项目约束](../../AGENTS.md#106-dockerwsl-runner-安装长任务与只读容器规则)。
+在已获授权且环境已配置时，可用 `pnpm check:runner-live` 检查本地 Runner。环境准备、镜像管理与验证范围见 [项目约束](../development/rules/operations.md#106-dockerwsl-runner-安装长任务与只读容器规则)。
 
 ## 检查变更
 
