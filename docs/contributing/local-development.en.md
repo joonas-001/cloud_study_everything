@@ -11,7 +11,7 @@ pnpm install --frozen-lockfile
 uv sync --project apps/api --locked
 ```
 
-Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. On Windows, you can also manage the services with `pnpm local-services:start`, `pnpm local-services:status`, and `pnpm local-services:stop`. See the [Windows startup rules (中文)](../../AGENTS.md#104-codex-windows-本地服务启动规则) for the managed launcher and port conflicts.
+Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. On Windows, you can also manage the services with `pnpm local-services:start`, `pnpm local-services:status`, and `pnpm local-services:stop`. See the [Windows startup rules (中文)](../development/rules/operations.md#104-codex-windows-本地服务启动规则) for the managed launcher and port conflicts.
 
 | Service | Address |
 | --- | --- |
@@ -22,7 +22,7 @@ Run `pnpm dev:api` and `pnpm dev:web` in separate terminals. On Windows, you can
 
 Run the development services for local access only. External AI is off by default, and sending real email requires explicit opt-in. Windows Credential Manager stores AI API keys and SMTP passwords. SQLite stores references to those credentials.
 
-Once the local runner is authorized and configured, use `pnpm check:runner-live` to verify it. See the [runner rules (中文)](../../AGENTS.md#106-dockerwsl-runner-安装长任务与只读容器规则) for setup, image management, and test coverage.
+Once the local runner is authorized and configured, use `pnpm check:runner-live` to verify it. See the [runner rules (中文)](../development/rules/operations.md#106-dockerwsl-runner-安装长任务与只读容器规则) for setup, image management, and test coverage.
 
 ## Check changes
 

@@ -2,6 +2,8 @@
 
 [English](README.en.md) · **简体中文**
 
+新会话先看[交接](operations/context-handoff-2026-12-20.md)。开发进度、方案和分支的维护位置见[开发入口](development/README.md)，找原件用[文档地图](development/document-map.md)。
+
 首次了解项目可从 [仓库首页中文版](../README.zh-CN.md) 开始。查看当前开放范围和下一步时，先读 [项目状态](project-status.md)，再到 [待办](../TODO.md) 查对应事项。实施以 [项目约束](../AGENTS.md) 和所有者授权为准。
 
 | 我要找 | 从这里开始 |

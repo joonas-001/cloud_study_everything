@@ -2,13 +2,19 @@
 
 **English** · [简体中文](AGENTS.md)
 
-This English guide summarizes the binding repository instructions. Consult the complete Chinese edition for exact requirements, milestone decisions, and approved scope.
+This guide summarizes the binding [Chinese instructions](AGENTS.md). Start with the [handoff](docs/operations/context-handoff-2026-12-20.en.md), [project status](docs/project-status.en.md) and relevant entries in the [task tracker](TODO.en.md). Use the [development guide](docs/development/README.en.md) and [rules index](docs/development/rules/README.en.md) to read the applicable original sections before acting.
 
-- Build for the project owner first. Core local learning must work without an account, cloud storage, community services, or external AI.
-- Assess skills using evidence from defined tasks. Preserve sources, exact skill pack versions, assessment history, and the scope of each piece of evidence.
-- Use Next.js and FastAPI with SQLite for the local stack. Use Node.js 24 LTS, pnpm, Python 3.14.3, and uv with the repository lockfiles. Manage schema changes through Alembic and keep the generated API contracts in sync.
-- Run learner code only through the approved, isolated runner. Treat user input, AI responses, external sources, and third-party packages as untrusted.
-- Keep credentials and private data out of the repository. Follow the recorded approvals before using external AI, downloading software, spending money, or changing a deployment.
-- Update the English and Chinese versions together when changing maintained content. Prefer concise English Git commit and GitHub pull request titles. Keep both language sections in the root README, with English first and in-page links between the two sections. Keep the standalone Chinese copy in sync. Route links to the matching language across the README, index, security policy, and license. Label links to documents that have no translation yet. See the [bilingual maintenance rules (中文)](AGENTS.md#双语仓库首页).
+## Scope and authority
 
-Read the [local development guide](docs/contributing/local-development.en.md) and [task tracker guide](TODO.en.md) before starting work.
+- Confirm the worktree, branch, pending changes and intended scope. Use merged mainline history to establish delivery. Verify independent candidates, deployments and the current environment separately.
+- Read-only takeover must leave files, processes and databases untouched. Preserve pending work. Obtain specific authorization for commits, pushes, merges, releases, external calls, charges and deployments. Before downloading software or tools, explain their name, purpose and source and wait for approval.
+- When instructions, code, records or evidence conflict, pause state-changing actions and report the dated evidence, impact, options and recommendation. Ask before making a consequential decision with missing information.
+- The current product serves the owner only. Local learning must work without an account, hosted storage, community services or external AI. Use traceable, scoped evidence. Preserve skill versions, sources, history and consent. Keep `algorithm@0.2.2` as the default and intake for `0.3.0` closed.
+- Use Node.js 24 LTS, pnpm, Python 3.14.3 and uv with the repository locks. Use Alembic for database changes and keep OpenAPI artifacts in sync. Only an approved isolated runner may execute learner code. Respect disk limits, spending caps, provider locks and privacy controls. Keep sensitive material out of source control.
+- Apply [PolyForm Noncommercial 1.0.0](LICENSE.md) to project-owned code and documentation. Respect third-party rights.
+
+## Delivery
+
+Keep Chinese and English materials synchronized. The root [English README](README.md) and [Chinese README](README.zh-CN.md) are separate, cross-linked files. Preserve their approved section order and use the [bilingual maintenance rules](docs/development/rules/workflow.en.md). Prefer concise English Git commit titles. Use **English PR titles** and **Chinese PR descriptions and progress updates**.
+
+Use the same checks locally and in CI. Report failures and untested scope. Update the [canonical tracker (Chinese)](TODO.md), project status and affected documentation as part of the same task. If context is lost, pause implementation and external actions, write a sanitized handoff under `docs/operations/` and request a fresh review in a new session.

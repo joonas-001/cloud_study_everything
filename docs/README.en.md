@@ -2,6 +2,8 @@
 
 **English** · [简体中文](README.md)
 
+Start a new session with the [handoff](operations/context-handoff-2026-12-20.en.md). Use the [development guide](development/README.en.md) for progress and decisions, or the [document map](development/document-map.en.md) to locate primary records.
+
 Start at the [repository home](../README.md). Check [project status](project-status.en.md) for current capabilities and [the task tracker guide](../TODO.en.md) for open work. Follow the [project instructions](../AGENTS.en.md) before making changes.
 
 | I want to | Start here |
