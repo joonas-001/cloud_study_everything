@@ -33,16 +33,38 @@
 
 ## 🚀 快速开始 <a name="快速开始"></a>
 
-开发环境需要 Node.js 24 LTS、pnpm 11、Python 3.14.3 和 uv 0.11.x。在仓库根目录安装锁定依赖：
+**Windows 首次使用**，先安装 [Node.js 24 LTS](https://nodejs.org/dist/latest-v24.x/)（普通 64 位电脑选以 `x64.msi` 结尾的文件，保留 Corepack）和 [Python 3.14.3](https://www.python.org/downloads/release/python-3143/)（选 Windows installer，勾选 **Add python.exe to PATH**）。
+
+**1. 打开项目文件夹。** [下载项目 ZIP](https://github.com/joonas-001/cloud_study_everything/archive/refs/heads/main.zip)，右键选择“全部解压”。进入能看到 `package.json` 的文件夹，在文件资源管理器地址栏输入 `powershell`，按回车。已有源码可直接在该文件夹打开 PowerShell。
+
+**2. 首次联网安装依赖。** 逐行执行，等每行结束再继续。若 Corepack 询问是否下载 pnpm 11，输入 `y` 并回车。
 
 ```powershell
-pnpm install --frozen-lockfile
-uv sync --project apps/api --locked
+python -m pip install --user "uv==0.11.*"
+corepack.cmd pnpm install --frozen-lockfile
+python -m uv sync --project apps/api --locked
 ```
 
-在两个终端分别执行 `pnpm dev:api` 和 `pnpm dev:web`，然后打开 [本地学习页面](http://localhost:3000)。本地开发服务没有账号认证，请仅从本机访问。
+**3. 启动并打开云奕学。** 第一行显示 `"status": "running"` 后再执行第二行。以后只需在同一文件夹打开 PowerShell，执行这两行。
 
-Windows 开发服务管理、API 地址和验证命令见 [本地开发指南](docs/contributing/local-development.md)。
+```powershell
+node tools/run_local_services.mjs start
+Start-Process "http://127.0.0.1:3000/"
+```
+
+如果网页没打开，运行下面的命令检查状态。若显示 `running`，点击[本机首页](http://127.0.0.1:3000/)。服务没有登录保护，仅限本机使用。
+
+```powershell
+node tools/run_local_services.mjs status
+```
+
+关闭网页后，运行以下命令停止服务。
+
+```powershell
+node tools/run_local_services.mjs stop
+```
+
+其他系统的启动方式和检查命令见[本地开发指南](docs/contributing/local-development.md)。
 
 ## 🗂️ 仓库结构 <a name="仓库结构"></a>
 

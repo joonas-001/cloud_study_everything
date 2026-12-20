@@ -33,16 +33,38 @@ The default skill pack is `algorithm@0.2.2`. Version `0.3.0` has completed techn
 
 ## 🚀 Quick start <a name="quick-start"></a>
 
-Use Node.js 24 LTS, pnpm 11, Python 3.14.3, and uv 0.11.x. Install the locked dependencies from the repository root.
+**First time on Windows?** Install [Node.js 24 LTS](https://nodejs.org/dist/latest-v24.x/) (choose the file ending in `x64.msi` for most PCs and keep Corepack enabled) and [Python 3.14.3](https://www.python.org/downloads/release/python-3143/) (choose the Windows installer and check **Add python.exe to PATH**).
+
+**1. Open the project folder.** [Download the ZIP](https://github.com/joonas-001/cloud_study_everything/archive/refs/heads/main.zip), right-click it and choose **Extract All**. Open the folder containing `package.json`, type `powershell` in the File Explorer address bar and press Enter. If you already have the code, open PowerShell in that folder.
+
+**2. Install dependencies once while online.** Run one line at a time. If Corepack asks to download pnpm 11, type `y` and press Enter.
 
 ```powershell
-pnpm install --frozen-lockfile
-uv sync --project apps/api --locked
+python -m pip install --user "uv==0.11.*"
+corepack.cmd pnpm install --frozen-lockfile
+python -m uv sync --project apps/api --locked
 ```
 
-Run `pnpm dev:api` and `pnpm dev:web` in separate terminals, then open [localhost:3000](http://localhost:3000). The development servers run without account authentication. Access them from your own machine only.
+**3. Start Yuni and open the page.** Wait for `"status": "running"` before running the second line. Next time, open PowerShell in the same folder and run just these two lines.
 
-For Windows service commands, API addresses, and checks, see the [local development guide](docs/contributing/local-development.en.md).
+```powershell
+node tools/run_local_services.mjs start
+Start-Process "http://127.0.0.1:3000/"
+```
+
+If the page doesn’t open, check the status below. If it says `running`, open the [local homepage](http://127.0.0.1:3000/). The services have no login protection. Use them only on your own computer.
+
+```powershell
+node tools/run_local_services.mjs status
+```
+
+After closing the page, stop the services with this command.
+
+```powershell
+node tools/run_local_services.mjs stop
+```
+
+See the [local development guide](docs/contributing/local-development.en.md) for other platforms and checks.
 
 ## 🗂️ Repository layout <a name="repository-layout"></a>
 
