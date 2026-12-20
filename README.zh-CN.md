@@ -7,10 +7,10 @@
 <h2 align="center">让学习不再枯燥</h2>
 
 <p align="center">
-  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-172341?style=flat-square&amp;logo=nextdotjs" />
-  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-087E78?style=flat-square&amp;logo=fastapi&amp;logoColor=white" />
-  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-3558B4?style=flat-square&amp;logo=sqlite&amp;logoColor=white" />
-  <a href="LICENSE.md"><img alt="PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/PolyForm-Noncommercial-5157BF?style=flat-square" /></a>
+  <a href="https://github.com/vercel/next.js"><img alt="Next.js" src="https://img.shields.io/badge/Next.js-172341?style=flat-square&amp;logo=nextdotjs" /></a>
+  <a href="https://github.com/fastapi/fastapi"><img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-087E78?style=flat-square&amp;logo=fastapi&amp;logoColor=white" /></a>
+  <a href="https://github.com/sqlite/sqlite"><img alt="SQLite" src="https://img.shields.io/badge/SQLite-3558B4?style=flat-square&amp;logo=sqlite&amp;logoColor=white" /></a>
+  <a href="https://github.com/polyformproject/polyform-licenses"><img alt="PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/PolyForm-Noncommercial-5157BF?style=flat-square" /></a>
 </p>
 
 <p align="center"><a href="#快速开始">🚀 快速开始</a> &nbsp; · &nbsp; <a href="docs/README.md">📚 文档</a> &nbsp; · &nbsp; <a href="docs/project-status.md">🗺️ 项目进度</a> &nbsp; · &nbsp; <a href="docs/contributing/reporting-issues.md">💬 反馈</a> &nbsp; · &nbsp; <a href="SECURITY.zh-CN.md">🔒 安全</a></p>
@@ -78,6 +78,21 @@ node tools/run_local_services.mjs stop
 | [docs](docs/README.md) | 设计、架构、运维和验证文档 |
 
 开发前请阅读 [项目约束](AGENTS.md) 和 [待办](TODO.md)。安全问题通过 [私密报告流程](SECURITY.zh-CN.md) 提交。
+
+<details>
+<summary><strong>参考项目与 GitHub 仓库</strong></summary>
+
+以下项目是我们在[学习平台调研](docs/research/github-open-source-gap-analysis.md)、界面评审和制定协作规范时参考的案例。点击项目名可打开对应仓库。
+
+| 参考方向 | 项目 |
+| --- | --- |
+| 课程路径与编程练习 | [freeCodeCamp](https://github.com/freeCodeCamp/freeCodeCamp) · [Exercism](https://github.com/exercism/website) · [Exercism C++](https://github.com/exercism/cpp) |
+| 答题反馈与个性化教学 | [Oppia](https://github.com/oppia/oppia) · [OpenTutor](https://github.com/zijinz456/OpenTutor) · [BloomTutor](https://github.com/Li-Evan/BloomTutor) · [ChatTutor](https://github.com/HugeCatLab/ChatTutor) |
+| 课程管理与离线学习 | [LearnHouse](https://github.com/learnhouse/learnhouse) · [Kolibri](https://github.com/learningequality/kolibri) · [Open edX](https://github.com/openedx/openedx-platform) |
+| 界面评审与无障碍设计 | [taste-skill](https://github.com/Leonxlnx/taste-skill) · [GOV.UK Design System](https://github.com/alphagov/govuk-design-system) · [Carbon](https://github.com/carbon-design-system/carbon) · [Primer React](https://github.com/primer/react) |
+| 问题反馈与协作规范 | [skills-manager](https://github.com/xingkongliang/skills-manager) · [AGENTS.md](https://github.com/agentsmd/agents.md) · [Telemt](https://github.com/telemt/telemt) |
+
+</details>
 
 ## ⚖️ 许可证 <a name="许可证"></a>
 
