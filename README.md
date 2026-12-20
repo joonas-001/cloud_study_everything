@@ -7,10 +7,10 @@
 <h2 align="center">Learn algorithms by doing</h2>
 
 <p align="center">
-  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-172341?style=flat-square&amp;logo=nextdotjs" />
-  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-087E78?style=flat-square&amp;logo=fastapi&amp;logoColor=white" />
-  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-3558B4?style=flat-square&amp;logo=sqlite&amp;logoColor=white" />
-  <a href="LICENSE.md"><img alt="PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/PolyForm-Noncommercial-5157BF?style=flat-square" /></a>
+  <a href="https://github.com/vercel/next.js"><img alt="Next.js" src="https://img.shields.io/badge/Next.js-172341?style=flat-square&amp;logo=nextdotjs" /></a>
+  <a href="https://github.com/fastapi/fastapi"><img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-087E78?style=flat-square&amp;logo=fastapi&amp;logoColor=white" /></a>
+  <a href="https://github.com/sqlite/sqlite"><img alt="SQLite" src="https://img.shields.io/badge/SQLite-3558B4?style=flat-square&amp;logo=sqlite&amp;logoColor=white" /></a>
+  <a href="https://github.com/polyformproject/polyform-licenses"><img alt="PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/PolyForm-Noncommercial-5157BF?style=flat-square" /></a>
 </p>
 
 <p align="center"><a href="#quick-start">🚀 Quick start</a> &nbsp; · &nbsp; <a href="docs/README.en.md">📚 Docs</a> &nbsp; · &nbsp; <a href="docs/project-status.en.md">🗺️ Roadmap</a> &nbsp; · &nbsp; <a href="docs/contributing/reporting-issues.en.md">💬 Feedback</a> &nbsp; · &nbsp; <a href="SECURITY.md">🔒 Security</a></p>
@@ -78,6 +78,21 @@ See the [local development guide](docs/contributing/local-development.en.md) for
 | [docs](docs/README.en.md) | Design, architecture, operations, and validation |
 
 Before making changes, read the [project instructions](AGENTS.en.md) and [task tracker guide](TODO.en.md). For security issues, use the [private reporting process](SECURITY.md).
+
+<details>
+<summary><strong>Projects we studied · GitHub repositories</strong></summary>
+
+We studied these projects for our [learning platform comparison](docs/research/github-open-source-gap-analysis.en.md), interface reviews, and collaboration guidelines.
+
+| Topic | Projects |
+| --- | --- |
+| Course paths and coding practice | [freeCodeCamp](https://github.com/freeCodeCamp/freeCodeCamp) · [Exercism](https://github.com/exercism/website) · [Exercism C++](https://github.com/exercism/cpp) |
+| Feedback and adaptive lessons | [Oppia](https://github.com/oppia/oppia) · [OpenTutor](https://github.com/zijinz456/OpenTutor) · [BloomTutor](https://github.com/Li-Evan/BloomTutor) · [ChatTutor](https://github.com/HugeCatLab/ChatTutor) |
+| Course management and offline learning | [LearnHouse](https://github.com/learnhouse/learnhouse) · [Kolibri](https://github.com/learningequality/kolibri) · [Open edX](https://github.com/openedx/openedx-platform) |
+| Interface reviews and accessibility | [taste-skill](https://github.com/Leonxlnx/taste-skill) · [GOV.UK Design System](https://github.com/alphagov/govuk-design-system) · [Carbon](https://github.com/carbon-design-system/carbon) · [Primer React](https://github.com/primer/react) |
+| Issue reporting and contributor guidance | [skills-manager](https://github.com/xingkongliang/skills-manager) · [AGENTS.md](https://github.com/agentsmd/agents.md) · [Telemt](https://github.com/telemt/telemt) |
+
+</details>
 
 ## ⚖️ License <a name="license"></a>
 
