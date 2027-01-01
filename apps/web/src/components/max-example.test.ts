@@ -10,6 +10,8 @@ describe("first maximum preview", () => {
   });
 
   it("requires a correction before advancing and preserves help across rounds", () => {
+    expect(advance(start)).toBe(start);
+    expect(choose(start, 0)).toEqual({ ...start, choice: 0, retried: false });
     const wrong = choose({ ...start, assisted: true }, 2);
     expect(advance(wrong)).toBe(wrong);
     expect(choose(start, -1)).toBe(start);
@@ -20,12 +22,17 @@ describe("first maximum preview", () => {
     const second = advance(fixed);
     expect(second).toEqual({ ...start, round: 1, assisted: true });
     const third = advance(choose(second, 1));
+    expect(choose(third, 3)).toEqual({ ...third, choice: 3, retried: true });
     expect(advance(choose(third, 2))).toBe(start);
   });
 
   it("accepts only bounded, versioned choices and flags", () => {
     const saved = { ...start, scope: exampleKey };
     expect(parseProgress(JSON.stringify(saved))).toEqual(start);
+    expect(parseProgress(JSON.stringify({ ...saved, assisted: true }))).toEqual({ ...start, assisted: true });
+    expect(parseProgress(JSON.stringify({ scope: exampleKey, ...choose(start, 2) }))).toEqual({
+      ...start, choice: 2, retried: true,
+    });
     expect(parseProgress("{")).toBeNull();
     expect(parseProgress(null)).toBeNull();
     for (const patch of [

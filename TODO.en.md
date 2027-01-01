@@ -17,4 +17,6 @@ Updated January 1, 2027. The [Chinese ledger](TODO.md) is the sole tracker. Use 
 | ADAPTIVE-001, FUTURE-001 | Deterministic selection and shadow evaluation exist in the closed track. Further adaptations require separate decisions. |
 | I18N-02/03/04 | Preserve bilingual documentation. UI and versioned teaching content have separate scopes. |
 
+On January 1, 2027, STUDY-002 added assertions to the [existing unit tests](apps/web/src/components/max-example.test.ts) for unanswered rounds, restored help and retry flags, the fourth card and a correct first choice. All five corresponding faulty variants in temporary copies were detected. Product behavior stayed unchanged. The repeated `pnpm check:web` passed with 77 tests.
+
 The deferred items remain in the Chinese ledger, including knowledge tools, tutoring, extensions, secondary skills and public expansion. The ledger records status, prerequisites and evidence. Cancelled items retain their reason and date.
