@@ -45,6 +45,7 @@ import { Lesson, lessonTitle } from "./lesson";
 
 
 type LearningExecutionPanelProps = {
+  onReviewSelected: () => void;
   initialRun: LearningRunResponse | null;
   plans: readonly PlanningOptionResponse[];
   latestDiagnosticAt?: string;
@@ -210,6 +211,7 @@ function selfReviewRubric(activity: LearningActivityResponse): string | null {
 }
 
 export function LearningExecutionPanel({
+  onReviewSelected,
   initialRun,
   plans,
   latestDiagnosticAt,
@@ -264,6 +266,7 @@ export function LearningExecutionPanel({
   const leavingPage = useRef(false);
   const [reviewNotice, setReviewNotice] = useState("");
   useReviewScope(run, (fresh, taskId) => {
+    onReviewSelected();
     setRun(fresh);
     setToday(null);
     setSelectedActivityId(taskId);

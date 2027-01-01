@@ -42,7 +42,7 @@ const clipLength = 16;
 const predictionTime = walkthroughs.max[3].at - 0.35;
 const mathSteps = ["从 8 张卡片开始。", "排除一半，剩 4 张。", "再排除一半，剩 2 张。", "第三次排除一半，剩 1 张。"];
 
-function Walkthrough({ clip, title }: { clip: Clip; title: string }) {
+export function Walkthrough({ clip, title, onReturn }: { clip: Clip; title: string; onReturn?: () => void }) {
   const player = useRef<HTMLVideoElement>(null);
   const result = useRef<HTMLParagraphElement>(null);
   const guessName = useId();
@@ -181,7 +181,8 @@ function Walkthrough({ clip, title }: { clip: Clip; title: string }) {
             {guess === "0" ? "猜对了。" : ""}最大值是 7，首次出现在下标 0。
             相等时不换位置，只有遇到更大的数才更新。
           </p>
-          <a className="text-button" href="#lesson-practice">我来试试</a>
+          {onReturn ? <button type="button" className="text-button" onClick={onReturn}>我来试试</button> :
+            <a className="text-button" href="#lesson-practice">我来试试</a>}
         </div>
       ) : null}
     </div>
