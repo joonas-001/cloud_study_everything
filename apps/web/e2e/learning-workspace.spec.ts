@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 const at = (page: Page, index: number) => page.getByRole("button", { name: new RegExp(`^下标 ${index}，`) });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const preview = "两个 7，该留下哪一个？";
+const practiceKey = "/learning:local:algorithm@0.2.2:first-max:v1";
 const scope = { skill_id: "algorithm", skill_version: "0.2.2" };
 
 async function mockCourse(page: Page, state: "empty" | "paused" | "error" | "diagnosed" = "empty") {
@@ -59,9 +60,15 @@ test("反馈、提问、订正和再练仅影响本地示例", async ({ page }) 
   await button(page, "回到练习").click();
   await expect(at(page, 0)).toBeFocused();
   await expect(page.getByText(/已用提示/)).toBeVisible();
-  const storage = await page.evaluate(() => Object.entries(sessionStorage));
-  expect(storage).toHaveLength(1);
-  expect(Object.keys(JSON.parse(storage[0][1])).sort()).toEqual(["assisted", "choice", "retried", "round", "scope"]);
+  const storage = await page.evaluate(key => {
+    const practiceKeys = (store: Storage) => Object.keys(store).filter(name => name.startsWith("/learning:"));
+    return { tab: practiceKeys(sessionStorage), persistent: practiceKeys(localStorage), raw: sessionStorage.getItem(key) };
+  }, practiceKey);
+  expect(storage.tab).toEqual([practiceKey]);
+  expect(storage.persistent).toEqual([]);
+  expect(JSON.parse(storage.raw ?? "null")).toStrictEqual({
+    scope: practiceKey, round: 0, choice: null, assisted: true, retried: false,
+  });
   expect(writes).toEqual([]);
 });
 
@@ -103,11 +110,23 @@ test("菜单保留真实入口和复习弹窗，缩放不溢出", async ({ page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });
 
-test("课程读取失败和存储不可用时仍可订正并查看重试", async ({ page }) => {
+for (const failure of ["read", "write"]) {
+test(`课程读取失败和练习存储不可用时仍可订正并查看重试 · ${failure}`, async ({ page }) => {
   await mockCourse(page, "error");
-  await page.addInitScript(() => Object.defineProperty(window, "sessionStorage", {
-    get() { throw new DOMException("disabled", "SecurityError"); },
-  }));
+  await page.addInitScript(({ key, failure }) => {
+    const { getItem, setItem } = Storage.prototype;
+    if (failure === "read") {
+      Storage.prototype.getItem = function (name) {
+        if (this === sessionStorage && name === key) throw new DOMException("disabled", "SecurityError");
+        return getItem.call(this, name);
+      };
+    } else {
+      Storage.prototype.setItem = function (name, value) {
+        if (this === sessionStorage && name === key) throw new DOMException("full", "QuotaExceededError");
+        setItem.call(this, name, value);
+      };
+    }
+  }, { key: practiceKey, failure });
   await page.goto("/learning");
   await at(page, 2).click();
   await at(page, 0).click();
@@ -116,6 +135,7 @@ test("课程读取失败和存储不可用时仍可订正并查看重试", async
   await button(page, "查看原因与重试").click();
   await expect(button(page, "重试")).toBeVisible();
 });
+}
 
 test("已结束测评、暂停的课程与过期复习链接优先于示例", async ({ page }) => {
   await mockCourse(page, "diagnosed");

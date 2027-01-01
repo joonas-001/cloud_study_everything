@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Walkthrough } from "./lesson";
 import { advance, choose, exampleKey, firstMaximum, parseProgress, rounds, start, type Progress } from "./max-example";
 import styles from "./learning-workspace.module.css";
@@ -23,6 +23,9 @@ export function MaxPractice({ english, openCourse }: { english: boolean; openCou
   const heading = useRef<HTMLHeadingElement>(null);
   const choices = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (help) panel.current?.focus();
+  }, [help]);
   const { round, choice, assisted, retried } = progress;
   const values = rounds[round];
   const answer = firstMaximum(values);
@@ -48,7 +51,6 @@ export function MaxPractice({ english, openCourse }: { english: boolean; openCou
   function ask(topic: Help) {
     update({ ...progress, assisted: true });
     setHelp(topic);
-    requestAnimationFrame(() => panel.current?.focus());
   }
 
   function resume() {

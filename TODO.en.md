@@ -19,4 +19,6 @@ Updated January 1, 2027. The [Chinese ledger](TODO.md) is the sole tracker. Use 
 
 On January 1, 2027, STUDY-002 added assertions to the [existing unit tests](apps/web/src/components/max-example.test.ts) for unanswered rounds, restored help and retry flags, the fourth card and a correct first choice. All five corresponding faulty variants in temporary copies were detected. Product behavior stayed unchanged. The repeated `pnpm check:web` passed with 77 tests.
 
+On January 1, 2027, [PR #65 CI](https://github.com/joonas-001/cloud_study_everything/actions/runs/53088353396) exposed Next development storage interference and an Escape focus race. STUDY-002 now checks the exact practice key and value, isolates read and write failures and focuses help on render. In Next development mode, Chrome desktop and Pixel 7 emulation each passed six practice and three existing regression tests. Remote verification is pending.
+
 The deferred items remain in the Chinese ledger, including knowledge tools, tutoring, extensions, secondary skills and public expansion. The ledger records status, prerequisites and evidence. Cancelled items retain their reason and date.
