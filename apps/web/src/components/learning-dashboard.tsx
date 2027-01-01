@@ -6,7 +6,9 @@ import { usePageRead } from "./page-read";
 import { reviewSchedule } from "@/lib/reviews";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
+import { LearningWorkspace } from "./learning-workspace";
+import { hasMaxExample } from "./max-example";
 
 import { CopyErrorNumber, SaveToast, StatusMessage } from "@/components/status-message";
 import type {
@@ -39,6 +41,7 @@ type EditableUnit = {
 };
 
 type LearningDashboardProps = {
+  localExample: boolean;
   skillId: string;
   skillVersion: string;
   resumeRunId?: string;
@@ -47,6 +50,7 @@ type LearningDashboardProps = {
 };
 
 export function LearningDashboard({
+  localExample,
   skillId,
   skillVersion,
   resumeRunId,
@@ -54,6 +58,7 @@ export function LearningDashboard({
   reviewRequest,
 }: LearningDashboardProps) {
   const [unitSaved, setUnitSaved] = useState(false);
+  const [showExample, setShowExample] = useState<boolean | null>(null);
   const [saved, setSaved] = useState(false);
   const scope = [skillId, skillVersion];
   const required = useCourseRun(skillId, skillVersion);
@@ -209,9 +214,23 @@ export function LearningDashboard({
     return assessment;
   }
   const blocker = requiredRead();
-  if (blocker?.loading) {
+  const allowExample = localExample && hasMaxExample(skillId, skillVersion);
+  const empty = !blocker?.loading && !initialRun && !plans.length && !proposal && !diagnostic;
+  function workspace(course: ReactNode) {
     return (
-        <section className="panel loading-panel" role="status" aria-live="polite" aria-busy="true">
+      <LearningWorkspace
+        allowExample={allowExample}
+        practicing={allowExample && (showExample ?? (empty || !!blocker?.error))}
+        onPracticeChange={setShowExample}
+        courseError={!!blocker?.error}
+      >
+        {course}
+      </LearningWorkspace>
+    );
+  }
+  if (blocker?.loading) {
+    return workspace(
+      <section className="panel loading-panel" role="status" aria-live="polite" aria-busy="true">
         <span className="loading-dot" aria-hidden="true" />
         正在加载学习计划…
       </section>
@@ -219,7 +238,7 @@ export function LearningDashboard({
   }
 
   if (blocker?.error) {
-    return (
+    return workspace(
       <StatusMessage tone="error" title="学习入口加载失败">
         {blocker.error}
         <button className="primary-button" type="button" onClick={blocker.retry}>重试</button>
@@ -230,7 +249,7 @@ export function LearningDashboard({
   if (reviewRequest && (initialRun?.id !== resumeRunId || initialRun?.skill_id !== skillId ||
       initialRun?.skill_version !== skillVersion ||
       !reviewSchedule(initialRun).choices.some(item => item.id === resumeTaskId))) {
-    return (
+    return workspace(
       <section role="status">
         <p>这项复习已完成或已失效。已重新读取学习记录，请点击顶部的“复习”。</p>
         <Link href="/learning">返回学习</Link>
@@ -447,7 +466,7 @@ export function LearningDashboard({
         </SectionChoice>
       ) : null}
   </>;
-  return (
+  return workspace(
     <div className="learning-layout">
       <section className="learning-main">
         {unitSaved && !editing && <SaveToast>学习单元已保存。</SaveToast>}
@@ -460,6 +479,7 @@ export function LearningDashboard({
 
         {initialRun || showPlanStart ? (
           <LearningExecutionPanel
+            onReviewSelected={() => setShowExample(false)}
             initialRun={initialRun}
             plans={plans}
             latestDiagnosticAt={diagnostic?.created_at}

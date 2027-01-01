@@ -26,6 +26,7 @@ Start with a programming and math diagnostic, then follow a plan for learning, p
 ## ✨ What’s available <a name="whats-available"></a>
 
 - **🧭 Diagnostics and study plans.** Complete a local diagnostic, save a plan, and track study tasks, corrections, and reviews.
+- **Quick practice** on the local `/learning` page lets you find the first maximum in three lists, ask for hints, correct your choices and return to your course. The example leaves course records unchanged.
 - **💻 Coding exercises.** Use a configured, isolated runner to practice C++ and Python. Passing tests and passing a later reassessment provide separate evidence for the specific skill tested.
 - **🎯 Readiness by goal.** Identify skill gaps for exams, personal study, or career goals. Comparisons across employment, freelance work, and product development use synthetic market examples.
 

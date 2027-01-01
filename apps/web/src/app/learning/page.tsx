@@ -11,13 +11,16 @@ export default async function LearningPage({ searchParams }: {
   const scoped = review === "1" && typeof run === "string" && typeof task === "string" &&
     typeof skill === "string" && typeof version === "string" && skill && version;
   const entry = scoped ? { skill_id: skill, skill_version: version } : learningEntry;
+  const localExample = (process.env.CLOUD_STUDY_DEPLOYMENT_MODE ?? "local") === "local" &&
+    [run, task, skill, version, review].every(value => value === undefined);
   return (
     <main id="main-content" tabIndex={-1} className="page learning-page">
       <PageHeader
         title="我的学习"
       />
       {entry ? <LearningDashboard
-        key={`${scoped ? skill + "@" + version : ""}:${typeof run === "string" ? run : ""}:${typeof task === "string" ? task : ""}`}
+        key={JSON.stringify([entry.skill_id, entry.skill_version, run, task, review, localExample])}
+        localExample={localExample}
         skillId={entry.skill_id}
         skillVersion={entry.skill_version}
         reviewRequest={Boolean(scoped)}
